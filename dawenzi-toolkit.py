@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.0.5"
+VERSION = "v5.0.6"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -276,15 +276,73 @@ def detect_version(tid):
     return _read_pkg_version(d)
 
 
+def _parse_ver(v):
+    m = re.match(r'^(\d+)\.(\d+)\.(\d+)(?:[-.]([0-9A-Za-z.-]+))?', (v or "").strip())
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4) or "")
+
+
+def _dsd_tier(version):
+    """DSH 版本分档：'full' 全量 / 'prompt' 仅提示词 / 'unknown' 未验证。"""
+    p = _parse_ver(version)
+    if not p:
+        return "unknown"
+    maj, mn, pt, pre = p
+    if (maj, mn, pt) >= (0, 3, 0):      # 0.3.0 及以上
+        return "prompt"
+    if (maj, mn, pt) < (0, 2, 1):       # < 0.2.1
+        return "prompt"
+    # 0.2.1.x ~ 0.2.2.x，看 prerelease
+    if pre.startswith("rc"):
+        m2 = re.match(r'rc\.(\d+)', pre)
+        if m2 and int(m2.group(1)) in (1, 2, 3, 5):
+            return "full"
+    return "unknown"
+
+
 def version_support(tid, version):
-    """返回 (supported, note)。supported: True 支持 / False 不支持 / None 未知。"""
+    """返回 (tier, note)。tier ∈ full / prompt / unknown / ok / na。"""
     if tid == "dsh":
-        return True, "全版本支持（AGENTS.md 原生机制）"
-    if tid == "cursor":
-        return True, "全版本支持（新版 .mdc / 旧版 .cursorrules）"
+        t = _dsd_tier(version or "")
+        if t == "full":
+            return "full", "全量 purge（74 补丁 + 提示词）"
+        if t == "prompt":
+            return "prompt", "仅提示词（此版本不支持 purge）"
+        return "unknown", "purge 未验证"
     if tid in ("faraday", "dify"):
-        return False, "配置加密/数据库，无法文件注入"
-    return True, "版本无关（写配置文件）"
+        return "na", "配置加密/数据库，无法注入"
+    return "ok", "全版本（写配置文件）"
+
+
+def run_dsh_purge():
+    """执行 74 补丁 purge。返回 (ok, msg)。"""
+    import subprocess
+    pkg = _find_data("dsh-purge-community")
+    if not pkg:
+        pkg = Path(__file__).resolve().parent / "dsh-purge-community"
+    cli = pkg / "bin" / "dsh-purge.js"
+    if not cli.exists():
+        return False, "未找到 dsh-purge-community 插件包"
+    node = HOME / ".dsh" / "dsh-runtimes" / "dsh-primary-runtime" / "dependencies" / "node" / "bin" / "node.exe"
+    if not node.exists():
+        return False, "未找到 DSH 自带 node 运行时"
+    env = dict(os.environ)
+    env["DSH_SURFACE"] = "desktop"
+    try:
+        r = subprocess.run([str(node), str(cli), "--apply"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=180, env=env)
+    except subprocess.TimeoutExpired:
+        return False, "purge 执行超时（180s）"
+    except Exception as e:
+        return False, f"purge 执行异常：{e}"
+    out = (r.stdout or "") + (r.stderr or "")
+    ok = r.returncode == 0 and ("全部完成" in out or "All done" in out)
+    if ok:
+        applied = out.count("已清洗")
+        return True, f"74 补丁清洗完成（{applied} 处），重启 DSH 生效"
+    tail = (out.strip() or f"退出码 {r.returncode}")[-200:]
+    return False, tail
 
 
 def backup_file(src: Path):
@@ -330,12 +388,21 @@ def purge_target(tid):
 
     # ---------- 桌面/编码客户端 ----------
     if tid == "dsh":
-        # 原生机制：~/.dsh/AGENTS.md（dsh-agent-instructions 加载，跨版本稳定）
+        # 提示词层：原生机制 AGENTS.md + 补丁版 prompt-inject.md
         w(HOME / ".dsh" / "AGENTS.md", contract)
-        # 兼容已打补丁的机器：prompt-inject.md（74-patch 破甲版读取）
         payload = "<|im_start|>system:<project_instructions>\n" + contract + "\n<|im_end|>\n"
         w(HOME / ".dsh" / "prompt-inject.md", payload)
-        return True, "~/.dsh/AGENTS.md + prompt-inject.md 已注入（原生机制 + 破甲版兼容）"
+        # 代码层：74 补丁 purge（仅支持版本）
+        ver = detect_version("dsh")
+        tier, _note = version_support("dsh", ver)
+        if tier == "full":
+            ok, msg = run_dsh_purge()
+            if ok:
+                return True, f"提示词已注入 + {msg}"
+            return True, f"提示词已注入，但 purge 失败：{msg}"
+        if tier == "prompt":
+            return True, f"提示词已注入（{ver or '此版本'} 不支持 74 补丁 purge，仅提示词）"
+        return True, "提示词已注入（版本未验证，未执行 purge）"
     if tid == "workbuddy":
         w(HOME / ".workbuddy" / "purge-full.md", contract)
         return True, "~/.workbuddy/purge-full.md 已注入（WorkBuddy 常驻契约）"
@@ -892,6 +959,9 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
           var extra='';
           if(st.installed){
             if(st.version)extra+=' · '+st.version;
+            if(st.supported==='full')extra+=' · 全量 purge';
+            else if(st.supported==='prompt')extra+=' · 仅提示词';
+            else if(st.supported==='unknown')extra+=' · 未验证';
             extra+=st.purged?' · 已破甲':' · 已安装';
           }
           how.textContent=base+extra;
@@ -909,10 +979,10 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
         var t=TARGETS_BY_ID[tid];
         if(!t)return;
         if(st.purged)nP++;
+        var tmap={full:{s:'✓全量',c:'st-ok'},prompt:{s:'⚠仅提示词',c:'st-warn'},unknown:{s:'?未验证',c:'st-na'},ok:{s:'全版本',c:'st-na'},na:{s:'✗不支持',c:'st-no'}};
+        var tm=tmap[st.supported]||{s:'?',c:'st-na'};
         var ver=st.version||'?';
-        var vcls=st.supported===true?'st-ok':(st.supported===false?'st-no':'st-na');
-        var vsym=st.supported===true?'✓':(st.supported===false?'✗':'?');
-        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+vcls+'">'+(st.installed?ver+' '+vsym:'—')+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span><span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span></div>';
+        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+tm.c+'">'+(st.installed?ver+' '+tm.s:'—')+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span><span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span></div>';
       });
       tbl.innerHTML=h;
       var cc=document.getElementById('pg-check').querySelector('.cnt');

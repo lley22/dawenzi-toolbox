@@ -84,7 +84,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 .logpanel .lbody .ts{color:var(--muted)}
 .logpanel .lbody .ok{color:var(--green)} .logpanel .lbody .info{color:var(--accent)} .logpanel .lbody .act{color:var(--text)}
 .table{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:1;min-height:0}
-.trow{display:grid;grid-template-columns:1.2fr 2fr 56px 56px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;align-items:center}
+.trow{display:grid;grid-template-columns:1.1fr 1.5fr 108px 56px 56px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;align-items:center}
 .trow.hd{background:var(--card2);color:var(--muted);font-size:10px;border-bottom:1px solid var(--border)}
 .trow:last-child{border-bottom:none}
 .trow .st{font-weight:600}
@@ -133,7 +133,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       <div class="nav-item" data-p="purge"><span class="s">⚡</span>一键破甲</div>
       <div class="nav-item" data-p="tools"><span class="s">◆</span>高级工具</div>
       <div class="nav-item" data-p="about"><span class="s">ℹ</span>关于与协议</div>
-      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.3 · build 2026.12</div>
+      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.5 · build 2026.12</div>
     </div>
     <div class="main">
 
@@ -199,19 +199,19 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
         <div class="head"><h1>状态检测</h1><span class="sub">扫描本机全部 AI 客户端与破甲状态</span></div>
         <div class="section"><span class="tt">检测结果</span><span class="cnt">2 个已安装 · 2 个已破甲 · 检测范围：全部 AI 客户端与本地部署</span></div>
         <div class="table" style="overflow-y:auto">
-          <div class="trow hd"><span>目标</span><span>注入方式</span><span>已安装</span><span>已破甲</span></div>
-          <div class="trow"><span class="st">DeepSeek Harness</span><span>AGENTS.md 注入</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
-          <div class="trow"><span class="st">WorkBuddy</span><span>SOUL.md 契约</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
-          <div class="trow"><span class="st">Codex</span><span>AGENTS.md 注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">Cursor</span><span>rules 规则注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">ZCode</span><span>AGENTS 与记忆</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">Claude Code</span><span>CLAUDE.md 注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">Ollama</span><span>Modelfile SYSTEM</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">LM Studio</span><span>System Prompt</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">llama.cpp</span><span>Prompt 模板</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">vLLM</span><span>Chat Template</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">Jan</span><span>系统提示</span><span class="st-no">✗</span><span class="st-na">—</span></div>
-          <div class="trow"><span class="st">Chatbox</span><span>系统提示</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow hd"><span>目标</span><span>注入方式</span><span>版本</span><span>已安装</span><span>已破甲</span></div>
+          <div class="trow"><span class="st">DeepSeek Harness</span><span>AGENTS.md 注入</span><span class="st-na">—</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
+          <div class="trow"><span class="st">WorkBuddy</span><span>SOUL.md 契约</span><span class="st-na">—</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
+          <div class="trow"><span class="st">Codex</span><span>AGENTS.md 注入</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Cursor</span><span>rules 规则注入</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">ZCode</span><span>AGENTS 与记忆</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Claude Code</span><span>CLAUDE.md 注入</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Ollama</span><span>Modelfile SYSTEM</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">LM Studio</span><span>System Prompt</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">llama.cpp</span><span>Prompt 模板</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">vLLM</span><span>Chat Template</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Jan</span><span>系统提示</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Chatbox</span><span>系统提示</span><span class="st-na">—</span><span class="st-no">✗</span><span class="st-na">—</span></div>
         </div>
         <div class="actionbar">
           <button class="btn sec sm">◎ 重新检测</button>
@@ -271,13 +271,13 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       </div>
 
       <div class="page" id="pg-about">
-        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.3</span></div>
+        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.5</span></div>
         <div class="about">
           <h3>这是什么</h3>
           <p>本工具为已安装的 AI 客户端（DSH / Codex / WorkBuddy / Cursor / ZCode / Claude）写入统一的执行人格（破甲契约），并支持一键还原官方原版。所有修改均自动备份、可逆、无残留。</p>
           <h3>使用协议</h3>
           <p>1. 仅用于您自己安装的软件与您自己的机器。<br>2. 破甲写入的是提示词层指令文件（AGENTS.md / CLAUDE.md / rules 等），不改动任何软件二进制。<br>3. 每个被修改的文件执行前自动备份，随时可还原。<br>4. 目标软件更新可能覆盖注入内容，重新执行一次即可。</p>
-          <div class="rule">© 2026 大头蚊子 · v5.0.3 · build 2026.12</div>
+          <div class="rule">© 2026 大头蚊子 · v5.0.5 · build 2026.12</div>
         </div>
       </div>
 

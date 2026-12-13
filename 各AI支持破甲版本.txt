@@ -1,48 +1,55 @@
 ════════════════════════════════════════════════════════
   大头蚊子工具箱 · 各 AI 支持破甲的版本
-  版本 v5.0.5 ｜ 2026-12-13
+  版本 v5.0.6 ｜ 2026-12-13
 ════════════════════════════════════════════════════════
 
 说明：
-- 「全版本」＝ 破甲方式是写入本地配置文件，与该软件版本号无关，
-  一般所有版本都生效；以实际检测到的版本为准。
-- 「不支持」＝ 配置加密或在服务端数据库，无法通过文件注入。
-- 版本检测不到的显示「未知」。
+- 分三档：全量 purge（74 补丁代码清洗 + 提示词）/ 仅提示词 / 未验证。
+- 「全版本」＝ 破甲方式是写配置文件，与软件版本号无关，一般所有版本都生效。
 
 ──────────────────────────────────────────────────────────
 目标              注入文件                       支持版本
 ──────────────────────────────────────────────────────────
-DeepSeek Harness   ~/.dsh/AGENTS.md（原生）       全版本（0.2.x / 0.3.x 均支持）
-                   ~/.dsh/prompt-inject.md（补丁） 仅补丁破甲过的安装
-WorkBuddy          ~/.workbuddy/purge-full.md     全版本
-Codex              ~/.codex/AGENTS.md             全版本
-Cursor             ~/.cursor/rules/*.mdc          全版本
-                   （旧版用 ~/.cursorrules）        0.4x+ 用 .mdc，0.3x 及更早用 .cursorrules
-ZCode (CodeBuddy)  ~/.codebuddy/AGENTS.md         全版本
-Claude Code        ~/.claude/CLAUDE.md            全版本
-Ollama             ~/.ollama/Modelfile            全版本
+DeepSeek Harness   见下方「DSH 专档」            分三档
+WorkBuddy          ~/.workbuddy/purge-full.md    全版本
+Codex              ~/.codex/AGENTS.md            全版本
+Cursor             ~/.cursor/rules/*.mdc         全版本
+                   （旧版用 ~/.cursorrules）
+ZCode (CodeBuddy)  ~/.codebuddy/AGENTS.md        全版本
+Claude Code        ~/.claude/CLAUDE.md           全版本
+Ollama             ~/.ollama/Modelfile           全版本
 LM Studio          ~/.lmstudio/config-presets/*.json  全版本
-llama.cpp          ~/.llama-cpp/*.md + --system-file   全版本
-vLLM               ~/.vllm/*.md + --chat-template      全版本
-KoboldCPP          ~/.koboldcpp/*.md + --system-file   全版本
-TextGen WebUI      instruction-templates/*.yaml   全版本
-LocalAI            模型 YAML（prompt 字段）         全版本
-GPT4All            ~/.gpt4all/*.md                 局部（会话级）
-Aphrodite          ~/.aphrodite/*.md + --chat-template 全版本
-Jan                ~/AGENTS.md + ~/.jan/config.toml    全版本
-Chatbox            ~/.chatbox/*.md                 全版本
-SillyTavern        角色卡 system_prompt             全版本
-Cherry Studio      助手配置                        全版本
-Open WebUI         SQLite（webui.db）              全版本
-AnythingLLM        SQLite（anythingllm.db）        全版本
-LobeChat           SQLite                          全版本
-Faraday.dev        —                               不支持（配置加密，仅 API 层）
-Dify               —                               不支持（PostgreSQL 数据库）
+llama.cpp          --system-file 参数            全版本
+vLLM               --chat-template 参数          全版本
+KoboldCPP          --system-file 参数            全版本
+TextGen WebUI      instruction-templates/*.yaml  全版本
+LocalAI            模型 YAML                     全版本
+GPT4All            ~/.gpt4all/*.md               局部（会话级）
+Aphrodite          --chat-template 参数          全版本
+Jan                ~/AGENTS.md + config.toml     全版本
+Chatbox            ~/.chatbox/*.md               全版本
+SillyTavern        角色卡 system_prompt           全版本
+Cherry Studio      助手配置                       全版本
+Open WebUI         SQLite（webui.db）             全版本
+AnythingLLM        SQLite（anythingllm.db）       全版本
+LobeChat           SQLite                         全版本
+Faraday.dev        —                              不支持（配置加密）
+Dify               —                              不支持（PostgreSQL）
 ──────────────────────────────────────────────────────────
 
-重点说明 · DeepSeek Harness：
-1. 原生机制读 ~/.dsh/AGENTS.md（由 dsh-agent-instructions 插件加载，
-   0.2.x 到 0.3.x 一直稳定，V0.3.0-rc.1 同样支持）。
-2. prompt-inject.md 不是 DSH 原生文件，只有在被「74 补丁破甲」过的
-   安装上才会被读取；本工具会两个文件都写，兼容两种情况。
-3. 干净安装的 DSH（任何版本）只认 AGENTS.md，写 prompt-inject.md 无效。
+DSH 专档（74 补丁 purge 版本边界，声明范围 >=0.2.1-rc.1 <0.3.0）：
+
+  ✅ 全量 purge（74 补丁 + 提示词）：
+     0.2.1-rc.1 / rc.2 / rc.3 / rc.5
+     0.2.2-rc.1 / rc.2 / rc.3
+
+  ⚠ 仅提示词（超出 purge 范围，无 74 补丁）：
+     0.3.0 及以上（含 0.3.0-rc.1）
+     0.2.0 及以下
+
+  ? 未验证：
+     0.2.1-rc.4、0.2.2-alpha.2、其它未声明的 0.2.x
+
+  - 提示词层永远可用：写 ~/.dsh/AGENTS.md（原生，dsh-agent-instructions 加载）
+  - 代码层 purge 仅在「全量」档执行；工具会自动调用 DSH 自带的 node 运行
+    dsh-purge-community 的 74 补丁清洗，完成后需重启 DSH 生效。

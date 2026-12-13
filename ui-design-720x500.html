@@ -52,6 +52,8 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 .section{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
 .section .tt{font-size:12px;font-weight:600}
 .section .cnt{font-size:10.5px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:2px 9px;border-radius:10px}
+.section .legend{font-size:9.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap}
+.section .legend .ld{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:2px}
 .targets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-height:0;align-content:start;overflow-y:auto;padding-right:2px;scrollbar-width:none}
 .targets::-webkit-scrollbar{display:none}
 .target{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:3px;cursor:pointer;position:relative;transition:.15s;min-height:52px}
@@ -67,6 +69,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 .target .ck{position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--border);background:transparent}
 .target.sel .ck{border-color:var(--green);background:var(--green)}
 .target.sel .ck::after{content:"✓";color:#0d1117;font-size:8px;font-weight:700;position:absolute;top:-3px;left:1px}
+.target .tierdot{position:absolute;top:7px;right:22px;width:8px;height:8px;border-radius:50%}
 .actionbar{display:flex;align-items:center;gap:8px;flex-shrink:0;border-top:1px solid var(--border);padding-top:9px}
 .hint{font-size:10.5px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 运行日志面板 */
@@ -133,7 +136,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       <div class="nav-item" data-p="purge"><span class="s">⚡</span>一键破甲</div>
       <div class="nav-item" data-p="tools"><span class="s">◆</span>高级工具</div>
       <div class="nav-item" data-p="about"><span class="s">ℹ</span>关于与协议</div>
-      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.6 · build 2026.12</div>
+      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.7 · build 2026.12</div>
     </div>
     <div class="main">
 
@@ -144,7 +147,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
           <div class="feat"><span class="num">2</span><span><b>选目标</b>默认全选已安装的客户端，可手动勾选任意目标</span></div>
           <div class="feat"><span class="num">3</span><span><b>查看或还原</b>清楚知道改了什么，一键恢复官方原版</span></div>
         </div>
-        <div class="section"><span class="tt">破甲目标（检测到即亮起，可勾选）</span><span class="cnt" id="cntBadge">检测到 2 个已安装 · 已选 2 个</span></div>
+        <div class="section"><span class="tt">破甲目标（检测到即亮起，可勾选）</span><span class="legend"><span>DSH</span><span><span class="ld" style="background:var(--green)"></span>全量</span><span><span class="ld" style="background:var(--yellow)"></span>仅提示词</span><span><span class="ld" style="background:var(--muted)"></span>未验证</span></span><span class="cnt" id="cntBadge">检测到 2 个已安装 · 已选 2 个</span></div>
         <div class="targets" id="tgtGrid">
           <div class="target sel" data-t="DSH"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">DS</span><span class="name">DeepSeek Harness</span></div><div class="how">prompt-inject.md 注入 · 44.7.0</div></div>
           <div class="target sel" data-t="WorkBuddy"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(63,185,80,.15);color:#3fb950">WB</span><span class="name">WorkBuddy</span></div><div class="how">SOUL.md 契约 · 5.12.3</div></div>
@@ -271,13 +274,13 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       </div>
 
       <div class="page" id="pg-about">
-        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.6</span></div>
+        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.7</span></div>
         <div class="about">
           <h3>这是什么</h3>
           <p>本工具为已安装的 AI 客户端（DSH / Codex / WorkBuddy / Cursor / ZCode / Claude）写入统一的执行人格（破甲契约），并支持一键还原官方原版。所有修改均自动备份、可逆、无残留。</p>
           <h3>使用协议</h3>
           <p>1. 仅用于您自己安装的软件与您自己的机器。<br>2. 破甲写入的是提示词层指令文件（AGENTS.md / CLAUDE.md / rules 等），不改动任何软件二进制。<br>3. 每个被修改的文件执行前自动备份，随时可还原。<br>4. 目标软件更新可能覆盖注入内容，重新执行一次即可。</p>
-          <div class="rule">© 2026 大头蚊子 · v5.0.6 · build 2026.12</div>
+          <div class="rule">© 2026 大头蚊子 · v5.0.7 · build 2026.12</div>
         </div>
       </div>
 

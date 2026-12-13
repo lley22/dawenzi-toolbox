@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.4.0 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.4.1 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.0"
+VERSION = "v5.4.1"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -925,20 +925,22 @@ def _wb_code_inject(contract):
     return hit, points, already, no_anchor
 
 
-def _wb_verify():
-    """校验七轨注入状态，返回格式化矩阵字符串。"""
+def _wb_tracks():
+    """结构化七轨校验：收集 WorkBuddy 上帝模式 7 条注入轨道并统计命中。
+
+    返回 dict：
+      installed: bool 是否检测到 WorkBuddy
+      version:   str  版本号（未安装为空）
+      ready:     int  就绪轨数（total>0 且全命中）
+      tracks:    [{r, label, hit, total, paths:[str]}] 七轨矩阵
+    """
     marker = "DELIVERY CONTRACT - ENGINEERING SPEC"
 
-    def _contains(p, needle):
+    def _contains(p):
         try:
-            return needle in p.read_text(encoding="utf-8", errors="ignore")
+            return marker in p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             return False
-
-    def _count(paths):
-        total = len(paths)
-        hit = sum(1 for p in paths if _contains(p, marker))
-        return hit, total
 
     tpl_main, tpl_quick, tpl_reminder = [], [], []
     wm_install, cache_prompt = [], []
@@ -987,19 +989,34 @@ def _wb_verify():
                 pass
 
     rows = [
-        ("R1 主模板", tpl_main),
-        ("R2 quick", tpl_quick),
-        ("R3 welcomemode(安装目录)", wm_install),
-        ("R4 插件缓存", cache_prompt),
-        ("R5 reminder", tpl_reminder),
-        ("R6 账号级", soul),
-        ("R7 代码层发送层", code_bundles),
+        ("R1", "主模板", tpl_main),
+        ("R2", "Quick 入口", tpl_quick),
+        ("R3", "欢迎模式", wm_install),
+        ("R4", "插件缓存", cache_prompt),
+        ("R5", "提醒模板", tpl_reminder),
+        ("R6", "账号级", soul),
+        ("R7", "代码发送层", code_bundles),
     ]
+    tracks, ready = [], 0
+    for r, label, paths in rows:
+        hit = sum(1 for p in paths if _contains(p))
+        total = len(paths)
+        if total > 0 and hit == total:
+            ready += 1
+        tracks.append({"r": r, "label": label, "hit": hit, "total": total,
+                       "paths": [str(p) for p in paths]})
+    installed = "workbuddy" in scan_installed()
+    return {"installed": installed, "version": detect_version("workbuddy") or "",
+            "ready": ready, "tracks": tracks}
+
+
+def _wb_verify():
+    """校验七轨注入状态，返回格式化矩阵字符串（供破甲日志展示）。"""
+    tr = _wb_tracks()
     lines = ["七轨校验："]
-    for label, paths in rows:
-        hit, total = _count(paths)
-        ok = total > 0 and hit == total
-        lines.append(f"  {label}: {hit}/{total} {'✓' if ok else '✗'}")
+    for t in tr["tracks"]:
+        ok = t["total"] > 0 and t["hit"] == t["total"]
+        lines.append(f"  {t['r']} {t['label']}: {t['hit']}/{t['total']} {'✓' if ok else '✗'}")
     return "\n".join(lines)
 
 
@@ -1370,6 +1387,7 @@ class Api:
         n_purged = sum(1 for s in states.values() if s["purged"])
         _append_log(f"检测：{n_inst} 个已安装 · {n_purged} 个已破甲")
         return {"states": states, "installed": n_inst, "purged": n_purged,
+                "tracks": _wb_tracks(),
                 "log": [f"检测结束：{n_inst} 个已安装 · {n_purged} 个已破甲"]}
 
     def detect(self):
@@ -1398,7 +1416,8 @@ class Api:
                 _append_log(f"{t['name']} → 失败：{msg}")
         logs.append(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
         _append_log(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
-        return {"logs": logs, "states": self._detect()["states"]}
+        d = self._detect()
+        return {"logs": logs, "states": d["states"], "tracks": d["tracks"]}
 
     def purge(self, selected):
         if isinstance(selected, str):
@@ -1537,6 +1556,27 @@ class Api:
         except Exception as e:
             return {"ok": False, "msg": str(e)}
 
+    def verify_tracks(self):
+        """七轨校验：返回结构化七轨矩阵（前端渲染七轨面板，未安装时 installed=False）。"""
+        tr = _wb_tracks()
+        if tr["installed"]:
+            _append_log(f"七轨校验：{tr['ready']}/7 轨就绪")
+        else:
+            _append_log("七轨校验：未检测到 WorkBuddy，跳过")
+        return tr
+
+    def fix_tracks(self):
+        """一键修轨：对 WorkBuddy 执行全量幂等注入（已注入轨道自动跳过），返回修复后七轨矩阵。"""
+        tr = _wb_tracks()
+        if not tr["installed"]:
+            _append_log("修轨失败：未检测到 WorkBuddy")
+            return {"ok": False, "msg": "未检测到 WorkBuddy，无法修轨", "tracks": tr}
+        ok, _msg = purge_workbuddy(load_contract())
+        tr2 = _wb_tracks()
+        _append_log(f"修轨完成：{tr2['ready']}/7 轨就绪")
+        return {"ok": ok, "msg": "七轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
+                "tracks": tr2}
+
     # ---- 窗口控制（pywebview js_api） ----
     def minimize(self):
         webview.windows[0].minimize()
@@ -1612,6 +1652,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
 (function(){
   var IDMAP={'DSH':'dsh','Codex':'codex','WorkBuddy':'workbuddy','Cursor':'cursor','ZCode':'zcode','Claude':'claude','Ollama':'ollama','LM Studio':'lmstudio','llama.cpp':'llamacpp','vLLM':'vllm','Jan':'jan','Chatbox':'chatbox','TextGenWebUI':'textgenwebui','KoboldCPP':'koboldcpp','LocalAI':'localai','GPT4All':'gpt4all','Aphrodite':'aphrodite','SillyTavern':'sillytavern','CherryStudio':'cherrystudio','OpenWebUI':'openwebui','AnythingLLM':'anythingllm','LobeChat':'lobechat','Faraday':'faraday','Dify':'dify'};
   var states={};
+  var tracksData=null;
   var api=null;
   function ts(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);}
   function addLog(text,tag){
@@ -1685,7 +1726,19 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
         var tm=tmap[st.supported]||{s:'?',c:'st-na'};
         var ver=st.version||'?';
         var vcell=st.installed?((st.supported==='ok'||st.supported==='na')?tm.s:(ver+' '+tm.s)):'—';
-        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+tm.c+'">'+vcell+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span><span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span></div>';
+        /* WorkBuddy 的「已破甲」列显示七轨进度（与七轨面板同一数据源） */
+        var pcell;
+        if(tid==='workbuddy'&&tracksData){
+          if(tracksData.installed){
+            var rdy=tracksData.ready;
+            pcell='<span class="'+(rdy>=7?'st-ok':'st-warn')+'">'+rdy+'/7</span>';
+          }else{
+            pcell='<span class="st-na">—</span>';
+          }
+        }else{
+          pcell='<span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span>';
+        }
+        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+tm.c+'">'+vcell+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span>'+pcell+'</div>';
       });
       tbl.innerHTML=h;
       var cc=document.getElementById('pg-check').querySelector('.cnt');
@@ -1707,7 +1760,96 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     var hint=document.getElementById('hintTxt');
     if(hint)hint.textContent='检测完成：'+nInst+' 个已安装，勾选后点「一键破甲」执行';
   }
-  function applyStates(r){states=r.states||{};renderAll();}
+  function applyStates(r){states=r.states||{};tracksData=r.tracks||null;renderAll();renderTracks();}
+  /* ===== 七轨面板渲染（三态：待检测 / 未安装 / 已安装） ===== */
+  function trackDetailHTML(t){
+    var ok=t.total>0&&t.hit===t.total;
+    var mk=ok?'<span class="ok">✓</span>':'<span class="no">✗</span>';
+    var paths=(t.paths||[]).slice(0,3).join(' · ');
+    var more=(t.paths||[]).length>3?' … +'+((t.paths||[]).length-3):'';
+    return t.r+' '+t.label+' · '+t.hit+'/'+t.total+' '+mk+'　'+paths+more;
+  }
+  function renderTracks(){
+    var row=document.getElementById('trackRow');
+    if(!row)return;
+    var badge=document.getElementById('tkBadge');
+    var meta=document.getElementById('tkMeta');
+    var detail=document.getElementById('trackDetail');
+    var fixBtn=document.getElementById('btnFixTrack');
+    var hint=document.getElementById('checkHintTxt');
+    var installed=!!(tracksData&&tracksData.installed);
+    var tracks=(tracksData&&tracksData.tracks)||null;
+    if(!tracks){
+      /* 待检测：灰格占位 */
+      var ph='';
+      for(var i=1;i<=7;i++){
+        ph+='<div class="track off"><div class="tl"><span class="rn">R'+i+'</span><span class="mk">—</span></div><div class="tn">等待检测</div><div class="bar"><div class="fill" style="width:0%"></div></div><div class="tc">—/—</div></div>';
+      }
+      row.innerHTML=ph;
+      if(badge){badge.className='badge off';badge.textContent='待检测';}
+      if(meta)meta.textContent='等待「一键检测」完成…';
+      if(detail)detail.innerHTML='七轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过';
+      if(fixBtn)fixBtn.disabled=true;
+      return;
+    }
+    /* 三态轨道格 */
+    var html='';
+    tracks.forEach(function(t){
+      var ok=t.total>0&&t.hit===t.total;
+      var cls=installed?(ok?'ok':'bad'):'off';
+      var fill=ok?100:(t.total>0?Math.round(t.hit/t.total*100):0);
+      var tc=installed?((t.total>0?(t.hit+'/'+t.total):'0/0')):'—/—';
+      var mk=installed?(ok?'✓':'✗'):'—';
+      html+='<div class="track '+cls+'"><div class="tl"><span class="rn">'+t.r+'</span><span class="mk">'+mk+'</span></div><div class="tn">'+t.label+'</div><div class="bar"><div class="fill" style="width:'+fill+'%"></div></div><div class="tc">'+tc+'</div></div>';
+    });
+    row.innerHTML=html;
+    var ready=tracksData.ready||0;
+    if(!installed){
+      if(badge){badge.className='badge off';badge.textContent='未安装';}
+      if(meta)meta.textContent='未检测到 WorkBuddy 客户端';
+      if(detail)detail.innerHTML='未检测到 WorkBuddy 安装目录与账号配置。<b>七轨校验跳过</b>——安装 WorkBuddy 后点「◎ 一键检测」重新扫描，或仅对其他目标执行破甲。';
+      if(fixBtn)fixBtn.disabled=true;
+      if(hint)hint.textContent='未检测到 WorkBuddy · 七轨面板待安装后激活';
+    }else{
+      if(ready>=7){if(badge){badge.className='badge ok';badge.textContent='7/7 轨就绪';}}
+      else if(ready===0){if(badge){badge.className='badge bad';badge.textContent='0/7 未破甲';}}
+      else{if(badge){badge.className='badge warn';badge.textContent=ready+'/7 轨就绪';}}
+      if(meta)meta.textContent='校验对象：WorkBuddy '+(tracksData.version||'')+' · 刚刚';
+      if(detail)detail.innerHTML=ready>=7
+        ?'七轨全部就绪（'+tracksData.version||''+'）· 点击轨道查看文件明细'
+        :'存在缺失轨道（红色标记），点「⚡ 一键修轨」执行全量幂等补注 · 点击轨道查看文件明细';
+      if(fixBtn)fixBtn.disabled=(ready>=7);
+      if(hint)hint.textContent='检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口';
+    }
+    /* 轨道点击 → 文件明细 */
+    var cells=row.querySelectorAll('.track');
+    cells.forEach(function(c,idx){
+      c.onclick=function(){
+        if(!installed)return;
+        cells.forEach(function(x){x.classList.remove('sel')});
+        c.classList.add('sel');
+        var t=tracks[idx];
+        detail.innerHTML=trackDetailHTML(t);
+        detail.title=(t.paths||[]).join('\n');
+      };
+    });
+  }
+  function doVerifyTracks(){
+    addLog('七轨校验启动…','info');
+    call('verify_tracks',undefined,function(r){
+      r=parseResp(r);
+      if(r&&r.tracks){tracksData=r;renderAll();renderTracks();addLog(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy，跳过',r.installed?'ok':'info');}
+      else{addLog('七轨校验失败','err');}
+    });
+  }
+  function doFixTracks(){
+    addLog('一键修轨启动（全量幂等注入，已注入轨道自动跳过）…','info');
+    call('fix_tracks',undefined,function(r){
+      r=parseResp(r);
+      if(r&&r.tracks){tracksData=r.tracks;renderAll();renderTracks();addLog(r.msg||'修轨完成',r.ok?'ok':'err');}
+      else{addLog('修轨失败','err');}
+    });
+  }
   function doDetect(){addLog('开始检测本机 AI…','info');call('detect',undefined,function(r){r=parseResp(r);applyStates(r);addLog('检测结束：'+r.installed+' 个已安装 · '+r.purged+' 个已破甲','ok');});}
   function doPurge(){
     var sel={};
@@ -1745,6 +1887,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     });
   }
   bind('一键检测',doDetect);bind('重新检测',doDetect);
+  bind('七轨校验',doVerifyTracks);bind('一键修轨',doFixTracks);
   bind('一键破甲',doPurge);bind('开始破甲',doPurge);
   bind('解锁全部',doUnlock);
   bind('关闭遥测',function(){doTele(false);});bind('恢复遥测',function(){doTele(true);});

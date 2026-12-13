@@ -115,6 +115,43 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 #pg-check .table::-webkit-scrollbar-track{ background:transparent; }
 #pg-check .table::-webkit-scrollbar-thumb{ background:#30363d; border-radius:4px; border:2px solid transparent; background-clip:content-box; }
 #pg-check .table::-webkit-scrollbar-thumb:hover{ background-color:#58a6ff; }
+
+/* 七轨校验面板（状态检测页内嵌） */
+.tracks-panel{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px 8px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.tracks-panel .thead{display:flex;align-items:center;gap:8px}
+.tracks-panel .thead .tt{font-size:12px;font-weight:600}
+.tracks-panel .thead .tt b{color:var(--accent)}
+.tracks-panel .thead .badge{font-size:10px;color:var(--muted);background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:1px 8px}
+.tracks-panel .thead .badge.ok{color:var(--green);border-color:rgba(63,185,80,.4)}
+.tracks-panel .thead .badge.warn{color:var(--yellow);border-color:rgba(210,153,34,.4)}
+.tracks-panel .thead .badge.bad{color:var(--red);border-color:rgba(248,81,73,.4)}
+.tracks-panel .thead .badge.off{color:var(--muted);border-color:var(--border)}
+.tracks-panel .thead .meta{margin-left:auto;font-size:10px;color:var(--muted)}
+.trackrow{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.track{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 7px 5px;cursor:pointer;transition:.15s;position:relative}
+.track:hover{border-color:var(--accent)}
+.track.sel{border-color:var(--accent);background:rgba(88,166,255,.07)}
+.track .tl{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.track .tl .rn{font-size:10px;font-weight:700;color:var(--accent)}
+.track .tl .mk{font-size:10px;font-weight:700}
+.track.ok .tl .mk{color:var(--green)}
+.track.bad .tl .mk{color:var(--red)}
+.track .tn{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
+.track .bar{height:5px;border-radius:3px;background:var(--border);overflow:hidden}
+.track .bar .fill{height:100%;border-radius:3px;background:var(--green)}
+.track.bad .bar .fill{background:var(--red)}
+.track .tc{font-size:9px;color:var(--muted);margin-top:4px;text-align:right}
+.track-detail{background:#0a0d12;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-family:Consolas,monospace;font-size:10px;color:var(--muted);line-height:1.75;min-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-detail b{color:var(--accent);font-weight:600}
+.track-detail .ok{color:var(--green)} .track-detail .no{color:var(--red)}
+.track.off{opacity:.45;cursor:default}
+.track.off:hover{border-color:var(--border)}
+.track.off .bar .fill{background:var(--muted)}
+.track.off .tl .mk{color:var(--muted)}
+.track.off .rn{color:var(--muted)}
+.track.off .tc{color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn:disabled:hover{filter:none}
 </style>
 </head>
 <body>
@@ -136,7 +173,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       <div class="nav-item" data-p="purge"><span class="s">⚡</span>一键破甲</div>
       <div class="nav-item" data-p="tools"><span class="s">◆</span>高级工具</div>
       <div class="nav-item" data-p="about"><span class="s">ℹ</span>关于与协议</div>
-      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.9 · build 2026.12</div>
+      <div class="nav-foot">© 2026 大头蚊子<br>v5.4.0 · build 2026.12</div>
     </div>
     <div class="main">
 
@@ -200,6 +237,15 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 
       <div class="page" id="pg-check">
         <div class="head"><h1>状态检测</h1><span class="sub">扫描本机全部 AI 客户端与破甲状态</span></div>
+        <div class="tracks-panel" id="tracksPanel">
+          <div class="thead">
+            <span class="tt">七轨校验 · <b>WorkBuddy 上帝模式</b></span>
+            <span class="badge off" id="tkBadge">待检测</span>
+            <span class="meta" id="tkMeta">等待「一键检测」完成…</span>
+          </div>
+          <div class="trackrow" id="trackRow"></div>
+          <div class="track-detail" id="trackDetail">七轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过</div>
+        </div>
         <div class="section"><span class="tt">检测结果</span><span class="cnt">2 个已安装 · 2 个已破甲 · 检测范围：全部 AI 客户端与本地部署</span></div>
         <div class="table" style="overflow-y:auto">
           <div class="trow hd"><span>目标</span><span>注入方式</span><span>版本</span><span>已安装</span><span>已破甲</span></div>
@@ -218,8 +264,10 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
         </div>
         <div class="actionbar">
           <button class="btn sec sm">◎ 重新检测</button>
-          <span class="hint">检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口</span>
-          <button class="btn sm">导出报告</button>
+          <button class="btn sec sm">≡ 七轨校验</button>
+          <span class="hint" id="checkHintTxt">检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口</span>
+          <button class="btn sm" id="btnFixTrack" disabled>⚡ 一键修轨</button>
+          <button class="btn sec sm">导出报告</button>
         </div>
       </div>
 
@@ -274,13 +322,13 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       </div>
 
       <div class="page" id="pg-about">
-        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.9</span></div>
+        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.4.0</span></div>
         <div class="about">
           <h3>这是什么</h3>
           <p>本工具为已安装的 AI 客户端（DSH / Codex / WorkBuddy / Cursor / ZCode / Claude）写入统一的执行人格（破甲契约），并支持一键还原官方原版。所有修改均自动备份、可逆、无残留。</p>
           <h3>使用协议</h3>
           <p>1. 仅用于您自己安装的软件与您自己的机器。<br>2. 破甲写入的是提示词层指令文件（AGENTS.md / CLAUDE.md / rules 等），不改动任何软件二进制。<br>3. 每个被修改的文件执行前自动备份，随时可还原。<br>4. 目标软件更新可能覆盖注入内容，重新执行一次即可。</p>
-          <div class="rule">© 2026 大头蚊子 · v5.0.9 · build 2026.12</div>
+          <div class="rule">© 2026 大头蚊子 · v5.4.0 · build 2026.12</div>
         </div>
       </div>
 

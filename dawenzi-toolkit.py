@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.3.1 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.3.2 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.3.1"
+VERSION = "v5.3.2"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -705,9 +705,10 @@ def _wb_tpl_paths():
                     t = base / "templates"
                     if t.exists():
                         paths += [p for p in t.glob("*.tpl")]
-                    wb = base / "welcomemode_backup"
-                    if wb.exists():
-                        paths += [p for p in wb.rglob("prompt.tpl")]
+                    for wm in (base / "plugins" / "workbuddy-builtin" / "welcomemode",
+                               base / "welcomemode_backup"):
+                        if wm.exists():
+                            paths += [p for p in wm.rglob("prompt.tpl")]
             except OSError:
                 pass
     cache = HOME / ".workbuddy" / "plugins" / "cache" / "workbuddy-builtin"

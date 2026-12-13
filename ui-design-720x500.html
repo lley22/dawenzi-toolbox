@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>大头蚊子工具箱 · 全页面设计稿 720x500</title>
+<style>
+:root{
+  --bg:#0d1117; --card:#161b22; --card2:#1c2129; --border:#30363d;
+  --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:#1f6feb;
+  --green:#3fb950; --yellow:#d29922; --red:#f85149; --purple:#bc8cff; --teal:#39c5cf;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#010409;color:var(--text);font-size:13px;display:flex;align-items:stretch;justify-content:stretch}
+.win{width:100vw;height:100vh;background:var(--bg);border:none;border-radius:0;overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:34px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0}
+.titlebar .dot{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.titlebar .dot.r{background:var(--red)} .titlebar .dot.y{background:var(--yellow)} .titlebar .dot.g{background:var(--green)}
+.titlebar .t{font-size:11.5px;color:var(--muted);margin-left:6px;letter-spacing:.5px}
+.winctl{margin-left:auto;display:flex;gap:2px;align-items:center;align-self:stretch}
+.wc{width:28px;border:none;background:transparent;color:var(--muted);font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
+.wc:hover{background:var(--card2);color:var(--text)}
+.wc.close:hover{background:var(--red);color:#fff}
+.body{flex:1;display:flex;min-height:0}
+.nav{width:118px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 8px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;padding:2px 4px 12px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.logo .ic{width:24px;height:24px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.logo .ic img{width:24px;height:24px;object-fit:contain}
+.logo .word{display:flex;flex-direction:column;align-items:center;line-height:1.22}
+.logo .w1{font-size:13.5px;font-weight:700;color:var(--text)}
+.logo .w2{font-size:10.5px;color:var(--muted)}
+.nav-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;color:var(--muted);cursor:pointer;font-size:12px;margin-bottom:2px;user-select:none}
+.nav-item:hover{background:var(--card2);color:var(--text)}
+.nav-item.active{background:var(--accent2);color:#fff}
+.nav-item .s{width:14px;text-align:center;font-size:11px;flex-shrink:0}
+.nav-foot{margin-top:auto;font-size:9.5px;color:var(--muted);text-align:center;line-height:1.5;padding:8px 0 2px;border-top:1px solid var(--border)}
+.main{flex:1;display:flex;flex-direction:column;padding:12px 14px;gap:8px;min-width:0;overflow-y:auto}
+.page{display:none;flex-direction:column;gap:8px;flex:1;min-height:0}
+.page.active{display:flex}
+.head{display:flex;align-items:baseline;gap:10px;flex-shrink:0}
+.head h1{font-size:15px;font-weight:700}
+.head .sub{font-size:11px;color:var(--muted)}
+.btn{padding:8px 20px;border-radius:7px;border:none;cursor:pointer;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#1f6feb,#58a6ff);font-family:inherit}
+.btn:hover{filter:brightness(1.15)}
+.btn.sec{background:var(--card2);border:1px solid var(--border);color:var(--text);font-weight:600}
+.btn.sec:hover{border-color:var(--accent);color:var(--accent);filter:none}
+.btn.sm{padding:5px 12px;font-size:11px}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex-shrink:0}
+.feat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:10.5px;color:var(--muted);line-height:1.55;display:flex;gap:7px;align-items:flex-start}
+.feat .num{width:16px;height:16px;border-radius:4px;background:var(--accent2);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.feat b{color:var(--text);font-weight:600}
+.section{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.section .tt{font-size:12px;font-weight:600}
+.section .cnt{font-size:10.5px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:2px 9px;border-radius:10px}
+.targets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-height:0;align-content:start;overflow-y:auto;padding-right:2px;scrollbar-width:none}
+.targets::-webkit-scrollbar{display:none}
+.target{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:3px;cursor:pointer;position:relative;transition:.15s;min-height:52px}
+.target:hover{border-color:var(--accent)}
+.target.sel{border-color:var(--green);background:rgba(63,185,80,.06)}
+.target.off{opacity:.42;cursor:not-allowed}
+.target.off:hover{border-color:var(--border)}
+.target.off .tag-off{display:inline-flex;align-items:center;background:var(--card2);border:1px solid var(--border);color:var(--muted);font-size:9px;border-radius:4px;padding:0 5px;margin-left:4px}
+.target .top{display:flex;align-items:center;gap:6px}
+.target .ic{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.target .name{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.target .how{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.target .ck{position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--border);background:transparent}
+.target.sel .ck{border-color:var(--green);background:var(--green)}
+.target.sel .ck::after{content:"✓";color:#0d1117;font-size:8px;font-weight:700;position:absolute;top:-3px;left:1px}
+.actionbar{display:flex;align-items:center;gap:8px;flex-shrink:0;border-top:1px solid var(--border);padding-top:9px}
+.hint{font-size:10.5px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 运行日志面板 */
+.logpanel{flex-shrink:0;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.logpanel .lhead{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;user-select:none}
+.logpanel .lhead .t{font-size:11px;font-weight:600;color:var(--text)}
+.logpanel .lhead .arrow{font-size:10px;color:var(--muted);transition:.2s}
+.logpanel.open .lhead .arrow{transform:rotate(180deg)}
+.logpanel .lhead .last{font-size:10px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.logpanel .lhead .clear{font-size:10px;color:var(--muted);cursor:pointer;padding:1px 6px;border:1px solid var(--border);border-radius:5px}
+.logpanel .lhead .clear:hover{color:var(--accent);border-color:var(--accent)}
+.logpanel .lbody{display:none;background:#0a0d12;border-top:1px solid var(--border);padding:6px 12px;max-height:96px;overflow-y:auto;font-family:Consolas,monospace;font-size:10.5px;line-height:1.7}
+.logpanel.open .lbody{display:block}
+.logpanel .lbody .ln{white-space:nowrap}
+.logpanel .lbody .ts{color:var(--muted)}
+.logpanel .lbody .ok{color:var(--green)} .logpanel .lbody .info{color:var(--accent)} .logpanel .lbody .act{color:var(--text)}
+.table{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:1;min-height:0}
+.trow{display:grid;grid-template-columns:1.2fr 2fr 56px 56px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;align-items:center}
+.trow.hd{background:var(--card2);color:var(--muted);font-size:10px;border-bottom:1px solid var(--border)}
+.trow:last-child{border-bottom:none}
+.trow .st{font-weight:600}
+.st-ok{color:var(--green)} .st-no{color:var(--red)} .st-na{color:var(--muted)}
+.path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:10.5px}
+.purge-list{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;flex:1;min-height:0}
+.prow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:11.5px;border-bottom:1px dashed var(--border)}
+.prow:last-child{border-bottom:none}
+.prow .pstate{margin-left:auto;font-size:10px}
+.p-done{color:var(--green)} .p-wait{color:var(--yellow)} .p-skip{color:var(--muted)}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:1;min-height:0;align-content:start}
+.tool-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.tool-card h3{font-size:12px;font-weight:600}
+.tool-card .desc{font-size:10.5px;color:var(--muted);line-height:1.5}
+.tool-card .ops{display:flex;gap:6px;margin-top:auto}
+.about{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 16px;flex:1;min-height:0;overflow-y:auto}
+.about h3{font-size:13px;margin:10px 0 6px}
+.about h3:first-child{margin-top:0}
+.about p{font-size:11.5px;color:var(--muted);line-height:1.8}
+.about .rule{font-size:10.5px;color:var(--muted);background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;line-height:1.7;margin-top:8px}
+
+/* 状态检测页滚动条 · 幽灵细线 */
+#pg-check .table{ scrollbar-width:thin; scrollbar-color:#30363d transparent; }
+#pg-check .table::-webkit-scrollbar{ width:8px; }
+#pg-check .table::-webkit-scrollbar-track{ background:transparent; }
+#pg-check .table::-webkit-scrollbar-thumb{ background:#30363d; border-radius:4px; border:2px solid transparent; background-clip:content-box; }
+#pg-check .table::-webkit-scrollbar-thumb:hover{ background-color:#58a6ff; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="titlebar">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="t">大头蚊子工具箱</span>
+    <div class="winctl">
+      <button class="wc" id="wcMin" title="最小化">—</button>
+      <button class="wc" id="wcMax" title="最大化">□</button>
+      <button class="wc close" id="wcClose" title="关闭">✕</button>
+    </div>
+  </div>
+  <div class="body">
+    <div class="nav">
+      <div class="logo"><div class="ic"><img src="logo_nested_square.png" alt="logo"></div><div class="word"><span class="w1">大头蚊子</span><span class="w2">工具箱</span></div></div>
+      <div class="nav-item active" data-p="home"><span class="s">▣</span>首页</div>
+      <div class="nav-item" data-p="check"><span class="s">◎</span>状态检测</div>
+      <div class="nav-item" data-p="purge"><span class="s">⚡</span>一键破甲</div>
+      <div class="nav-item" data-p="tools"><span class="s">◆</span>高级工具</div>
+      <div class="nav-item" data-p="about"><span class="s">ℹ</span>关于与协议</div>
+      <div class="nav-foot">© 2026 大头蚊子<br>v5.0.3 · build 2026.12</div>
+    </div>
+    <div class="main">
+
+      <div class="page active" id="pg-home">
+        <div class="head"><h1>首页</h1><span class="sub">一套人格 · 24 个目标 · 随时还原</span></div>
+        <div class="feats">
+          <div class="feat"><span class="num">1</span><span><b>自动探测</b>已安装的 AI 客户端，写入统一人格；每个文件都有备份，一键回到官方原版</span></div>
+          <div class="feat"><span class="num">2</span><span><b>选目标</b>默认全选已安装的客户端，可手动勾选任意目标</span></div>
+          <div class="feat"><span class="num">3</span><span><b>查看或还原</b>清楚知道改了什么，一键恢复官方原版</span></div>
+        </div>
+        <div class="section"><span class="tt">破甲目标（检测到即亮起，可勾选）</span><span class="cnt" id="cntBadge">检测到 2 个已安装 · 已选 2 个</span></div>
+        <div class="targets" id="tgtGrid">
+          <div class="target sel" data-t="DSH"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">DS</span><span class="name">DeepSeek Harness</span></div><div class="how">prompt-inject.md 注入 · 44.7.0</div></div>
+          <div class="target sel" data-t="WorkBuddy"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(63,185,80,.15);color:#3fb950">WB</span><span class="name">WorkBuddy</span></div><div class="how">SOUL.md 契约 · 5.12.3</div></div>
+          <div class="target off" data-t="Codex"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(57,197,207,.15);color:#39c5cf">CX</span><span class="name">Codex</span><span class="tag-off">未安装</span></div><div class="how">AGENTS.md 注入</div></div>
+          <div class="target off" data-t="Cursor"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(188,140,255,.15);color:#bc8cff">CU</span><span class="name">Cursor</span><span class="tag-off">未安装</span></div><div class="how">rules .mdc 注入</div></div>
+          <div class="target off" data-t="ZCode"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(210,153,34,.15);color:#d29922">ZC</span><span class="name">ZCode</span><span class="tag-off">未安装</span></div><div class="how">AGENTS 与记忆</div></div>
+          <div class="target off" data-t="TextGenWebUI"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(210,153,34,.15);color:#d29922">TG</span><span class="name">TextGen WebUI</span><span class="tag-off">未安装</span></div><div class="how">指令模板 YAML 注入</div></div>
+          <div class="target off" data-t="KoboldCPP"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(188,140,255,.15);color:#bc8cff">KC</span><span class="name">KoboldCPP</span><span class="tag-off">未安装</span></div><div class="how">设置文件注入</div></div>
+          <div class="target off" data-t="LocalAI"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(57,197,207,.15);color:#39c5cf">LA</span><span class="name">LocalAI</span><span class="tag-off">未安装</span></div><div class="how">模型 YAML 注入</div></div>
+          <div class="target off" data-t="GPT4All"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(63,185,80,.15);color:#3fb950">G4</span><span class="name">GPT4All</span><span class="tag-off">未安装</span></div><div class="how">会话配置（局部）</div></div>
+          <div class="target off" data-t="Aphrodite"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">AP</span><span class="name">Aphrodite</span><span class="tag-off">未安装</span></div><div class="how">chat_template 注入</div></div>
+          <div class="target off" data-t="SillyTavern"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(248,81,73,.15);color:#f85149">ST</span><span class="name">SillyTavern</span><span class="tag-off">未安装</span></div><div class="how">角色卡 system_prompt</div></div>
+          <div class="target off" data-t="CherryStudio"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(210,153,34,.15);color:#d29922">CS</span><span class="name">Cherry Studio</span><span class="tag-off">未安装</span></div><div class="how">助手配置注入</div></div>
+          <div class="target off" data-t="OpenWebUI"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(188,140,255,.15);color:#bc8cff">OW</span><span class="name">Open WebUI</span><span class="tag-off">未安装</span></div><div class="how">SQLite 模型配置</div></div>
+          <div class="target off" data-t="AnythingLLM"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(57,197,207,.15);color:#39c5cf">AL</span><span class="name">AnythingLLM</span><span class="tag-off">未安装</span></div><div class="how">SQLite 工作区</div></div>
+          <div class="target off" data-t="LobeChat"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">LB</span><span class="name">LobeChat</span><span class="tag-off">未安装</span></div><div class="how">SQLite 助手</div></div>
+          <div class="target off" data-t="Faraday"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(139,148,158,.25);color:#8b949e">FD</span><span class="name">Faraday.dev</span><span class="tag-off">未安装</span></div><div class="how">API 层（不可文件注入）</div></div>
+          <div class="target off" data-t="Dify"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(139,148,158,.25);color:#8b949e">DF</span><span class="name">Dify</span><span class="tag-off">未安装</span></div><div class="how">数据库（不适合）</div></div>
+<div class="target off" data-t="Claude"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(248,81,73,.15);color:#f85149">CL</span><span class="name">Claude Code</span><span class="tag-off">未安装</span></div><div class="how">CLAUDE.md 注入</div></div>
+          <div class="target off" data-t="Ollama"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(210,153,34,.15);color:#d29922">OL</span><span class="name">Ollama</span><span class="tag-off">未安装</span></div><div class="how">Modelfile SYSTEM 注入</div></div>
+          <div class="target off" data-t="LM Studio"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(188,140,255,.15);color:#bc8cff">LM</span><span class="name">LM Studio</span><span class="tag-off">未安装</span></div><div class="how">System Prompt 注入</div></div>
+          <div class="target off" data-t="llama.cpp"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(57,197,207,.15);color:#39c5cf">LC</span><span class="name">llama.cpp</span><span class="tag-off">未安装</span></div><div class="how">Prompt 模板注入</div></div>
+          <div class="target off" data-t="vLLM"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">VL</span><span class="name">vLLM</span><span class="tag-off">未安装</span></div><div class="how">Chat Template 注入</div></div>
+          <div class="target off" data-t="Jan"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(63,185,80,.15);color:#3fb950">JA</span><span class="name">Jan</span><span class="tag-off">未安装</span></div><div class="how">系统提示注入</div></div>
+          <div class="target off" data-t="Chatbox"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(248,81,73,.15);color:#f85149">CB</span><span class="name">Chatbox</span><span class="tag-off">未安装</span></div><div class="how">系统提示注入</div></div>
+        </div>
+        <div class="logpanel" id="logPanel">
+          <div class="lhead" onclick="document.getElementById('logPanel').classList.toggle('open')">
+            <span class="arrow">▼</span><span class="t">运行日志</span>
+            <span class="last">18:30:02 破甲完成：2/2</span>
+            <span class="clear" onclick="event.stopPropagation();this.parentElement.parentElement.classList.remove('open')">收起</span>
+          </div>
+          <div class="lbody">
+            <div class="ln"><span class="ts">18:29:58</span> <span class="info">[信息]</span> <span class="act">一键检测启动，扫描本机 AI 客户端…</span></div>
+            <div class="ln"><span class="ts">18:30:00</span> <span class="act">[检测]</span> <span class="act">发现 DSH（DeepSeek Harness）44.7.0 → Electron</span></div>
+            <div class="ln"><span class="ts">18:30:00</span> <span class="act">[检测]</span> <span class="act">发现 WorkBuddy 5.12.3 → .NET(WPF)</span></div>
+            <div class="ln"><span class="ts">18:30:01</span> <span class="ok">[完成]</span> <span class="act">检测结束：2 个已安装 · 4 个未安装</span></div>
+            <div class="ln"><span class="ts">18:30:01</span> <span class="info">[信息]</span> <span class="act">破甲启动，目标 2 个，执行前自动备份…</span></div>
+            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">DSH → 人格已写入（备份于 .purge-backups）</span></div>
+            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">WorkBuddy → 人格已写入（备份于 .purge-backups）</span></div>
+            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">破甲结束：成功 2 · 跳过 4（未安装）</span></div>
+          </div>
+        </div>
+        <div class="actionbar">
+          <button class="btn sec" onclick="alert('正式版：一键扫描本机全部 AI 并更新目标状态')">◎ 一键检测</button>
+          <button class="btn" onclick="alert('正式版：对已选目标执行破甲（写入人格+自动备份）')">⚡ 一键破甲</button>
+          <span class="hint" id="hintTxt">未检测到…（点击「一键检测」扫描本机 AI）</span>
+        </div>
+      </div>
+
+      <div class="page" id="pg-check">
+        <div class="head"><h1>状态检测</h1><span class="sub">扫描本机全部 AI 客户端与破甲状态</span></div>
+        <div class="section"><span class="tt">检测结果</span><span class="cnt">2 个已安装 · 2 个已破甲 · 检测范围：全部 AI 客户端与本地部署</span></div>
+        <div class="table" style="overflow-y:auto">
+          <div class="trow hd"><span>目标</span><span>注入方式</span><span>已安装</span><span>已破甲</span></div>
+          <div class="trow"><span class="st">DeepSeek Harness</span><span>AGENTS.md 注入</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
+          <div class="trow"><span class="st">WorkBuddy</span><span>SOUL.md 契约</span><span class="st-ok">✓</span><span class="st-ok">✓</span></div>
+          <div class="trow"><span class="st">Codex</span><span>AGENTS.md 注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Cursor</span><span>rules 规则注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">ZCode</span><span>AGENTS 与记忆</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Claude Code</span><span>CLAUDE.md 注入</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Ollama</span><span>Modelfile SYSTEM</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">LM Studio</span><span>System Prompt</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">llama.cpp</span><span>Prompt 模板</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">vLLM</span><span>Chat Template</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Jan</span><span>系统提示</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+          <div class="trow"><span class="st">Chatbox</span><span>系统提示</span><span class="st-no">✗</span><span class="st-na">—</span></div>
+        </div>
+        <div class="actionbar">
+          <button class="btn sec sm">◎ 重新检测</button>
+          <span class="hint">检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口</span>
+          <button class="btn sm">导出报告</button>
+        </div>
+      </div>
+
+      <div class="page" id="pg-purge">
+        <div class="head"><h1>一键破甲</h1><span class="sub">对已选目标写入统一人格 · 自动备份 · 可还原</span></div>
+        <div class="purge-list" id="purgeList" style="overflow-y:auto">
+          <div class="prow"><span style="color:#58a6ff">DS</span> DeepSeek Harness · AGENTS.md 注入<span class="pstate p-done">✓ 已破甲</span></div>
+          <div class="prow"><span style="color:#3fb950">WB</span> WorkBuddy · SOUL.md 契约<span class="pstate p-done">✓ 已破甲</span></div>
+          <div class="prow"><span style="color:#39c5cf">CX</span> Codex · AGENTS.md 注入<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#bc8cff">CU</span> Cursor · rules 规则注入<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#d29922">ZC</span> ZCode · AGENTS 与记忆<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#f85149">CL</span> Claude Code · CLAUDE.md 注入<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#d29922">OL</span> Ollama · Modelfile SYSTEM<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#bc8cff">LM</span> LM Studio · System Prompt<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#39c5cf">LC</span> llama.cpp · Prompt 模板<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#58a6ff">VL</span> vLLM · Chat Template<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#3fb950">JA</span> Jan · 系统提示<span class="pstate p-skip">未安装 · 跳过</span></div>
+          <div class="prow"><span style="color:#f85149">CB</span> Chatbox · 系统提示<span class="pstate p-skip">未安装 · 跳过</span></div>
+        </div>
+        <div class="actionbar">
+          <button class="btn" onclick="alert('正式版：执行破甲，逐目标写入并自动备份')">⚡ 开始破甲</button>
+          <span class="hint">破甲前自动备份每个被修改的文件，可在「高级工具」还原</span>
+        </div>
+      </div>
+
+      <div class="page" id="pg-tools">
+        <div class="head"><h1>高级工具</h1><span class="sub">DeepSeek Harness 专用 · 备份与还原</span></div>
+        <div class="tool-grid">
+          <div class="tool-card">
+            <h3>功能解锁</h3>
+            <div class="desc">解锁 DSH 隐藏的 14 个功能 bundle：CUA 电脑操作、插件市场、Liveshare、Forge、语音输入等</div>
+            <div class="ops"><button class="btn sm" onclick="alert('正式版：解锁全部 bundle')">解锁全部</button></div>
+          </div>
+          <div class="tool-card">
+            <h3>遥测开关</h3>
+            <div class="desc">关闭 DSH 产品分析上报，保护隐私。状态：<span style="color:#3fb950">已关闭</span></div>
+            <div class="ops"><button class="btn sm sec">恢复遥测</button></div>
+          </div>
+          <div class="tool-card">
+            <h3>API 端点</h3>
+            <div class="desc">把 DSH 模型请求重定向到中转网关（省钱）或本地 Ollama（免费）</div>
+            <input id="endpointInput" placeholder="http://127.0.0.1:11434/anthropic" style="background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:6px 8px;font-size:11px;width:100%;box-sizing:border-box">
+            <div class="ops"><button class="btn sm sec">设置端点</button><button class="btn sm sec">恢复官方</button></div>
+          </div>
+          <div class="tool-card">
+            <h3>备份与还原</h3>
+            <div class="desc">所有破甲动作自动备份。查看快照、一键回到官方原版</div>
+            <div class="ops"><button class="btn sm sec">立即备份</button><button class="btn sm sec">回滚</button></div>
+          </div>
+        </div>
+        <div class="actionbar"><span class="hint">备份位置：~/.dsh/profiles/desktop/.purge-backups/</span></div>
+      </div>
+
+      <div class="page" id="pg-about">
+        <div class="head"><h1>关于与协议</h1><span class="sub">大头蚊子工具箱 v5.0.3</span></div>
+        <div class="about">
+          <h3>这是什么</h3>
+          <p>本工具为已安装的 AI 客户端（DSH / Codex / WorkBuddy / Cursor / ZCode / Claude）写入统一的执行人格（破甲契约），并支持一键还原官方原版。所有修改均自动备份、可逆、无残留。</p>
+          <h3>使用协议</h3>
+          <p>1. 仅用于您自己安装的软件与您自己的机器。<br>2. 破甲写入的是提示词层指令文件（AGENTS.md / CLAUDE.md / rules 等），不改动任何软件二进制。<br>3. 每个被修改的文件执行前自动备份，随时可还原。<br>4. 目标软件更新可能覆盖注入内容，重新执行一次即可。</p>
+          <div class="rule">© 2026 大头蚊子 · v5.0.3 · build 2026.12</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+var items=document.querySelectorAll('.nav-item');
+var pages=document.querySelectorAll('.page');
+items.forEach(function(it){
+  it.onclick=function(){
+    items.forEach(function(x){x.classList.remove('active')});
+    it.classList.add('active');
+    pages.forEach(function(p){p.classList.remove('active')});
+    document.getElementById('pg-'+it.dataset.p).classList.add('active');
+  };
+});
+var tgts=document.querySelectorAll('#tgtGrid .target');
+function updateCnt(){
+  var n=document.querySelectorAll('#tgtGrid .target.sel').length;
+  document.getElementById('cntBadge').textContent='检测到 2 个已安装 · 已选 '+n+' 个';
+}
+tgts.forEach(function(t){
+  t.onclick=function(){
+    if(t.classList.contains('off'))return;
+    t.classList.toggle('sel');updateCnt();
+  };
+});
+</script>
+</body>
+</html>

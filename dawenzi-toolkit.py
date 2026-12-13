@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.0.8"
+VERSION = "v5.0.9"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -266,6 +266,32 @@ def _read_pkg_version(d):
     return None
 
 
+def read_asar_version(asar_path):
+    """从 app.asar（干净安装未解包）读 package.json 版本号。"""
+    import struct
+    try:
+        with open(asar_path, 'rb') as f:
+            data = f.read()
+        if len(data) < 16 or struct.unpack('<I', data[0:4])[0] != 4:
+            return None
+        header_size = struct.unpack('<I', data[4:8])[0]
+        json_size = struct.unpack('<I', data[12:16])[0]
+        header = json.loads(data[16:16 + json_size].decode('utf-8', errors='ignore'))
+        data_offset = 8 + header_size
+        files = header.get('files', {})
+        target = files.get('package.json')
+        if not target:
+            target = files.get('dsh', {}).get('files', {}).get('package.json')
+        if not target:
+            return None
+        size = int(target.get('size', 0))
+        offset = int(str(target.get('offset', '0')))
+        pkg = json.loads(data[data_offset + offset:data_offset + offset + size].decode('utf-8', errors='ignore'))
+        return pkg.get('version')
+    except Exception:
+        return None
+
+
 def detect_version(tid):
     """返回已安装目标的版本号；检测不到返回 None。"""
     if tid not in INSTALL_KEYWORDS:
@@ -273,7 +299,16 @@ def detect_version(tid):
     d = find_dir_keyword(INSTALL_KEYWORDS[tid][0])
     if not d:
         return None
-    return _read_pkg_version(d)
+    v = _read_pkg_version(d)
+    if v:
+        return v
+    # 干净安装：app 打包在 app.asar 里，从 asar 读版本
+    asar = d / "resources" / "app.asar"
+    if asar.exists():
+        v = read_asar_version(str(asar))
+        if v:
+            return v
+    return None
 
 
 def _parse_ver(v):

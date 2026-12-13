@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.3.0 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.3.1 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.3.0"
+VERSION = "v5.3.1"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -196,7 +196,8 @@ def scan_installed():
     procs = set()
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
-                             timeout=30, encoding="gbk", errors="replace")
+                             timeout=30, encoding="gbk", errors="replace",
+                             creationflags=subprocess.CREATE_NO_WINDOW)
         for line in (out.stdout or "").splitlines():
             p = line.split(",")[0].strip().strip('"').lower()
             if p:
@@ -385,7 +386,8 @@ def read_squirrel_version(d):
             out = subprocess.run(
                 ["powershell", "-NoProfile", "-NonInteractive", "-Command",
                  "(Get-Item -LiteralPath '%s').VersionInfo.FileVersion" % str(e)],
-                capture_output=True, text=True, timeout=15, errors="replace")
+                capture_output=True, text=True, timeout=15, errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW)
             v = (out.stdout or "").strip()
             if v:
                 return v
@@ -440,7 +442,8 @@ def find_install_process(kw):
     pids = []
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
-                             timeout=30, encoding="gbk", errors="replace")
+                             timeout=30, encoding="gbk", errors="replace",
+                             creationflags=subprocess.CREATE_NO_WINDOW)
         for line in (out.stdout or "").splitlines():
             parts = line.split('","')
             if len(parts) >= 2:
@@ -454,7 +457,8 @@ def find_install_process(kw):
         try:
             p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                                 "(Get-Process -Id %s).Path" % pid],
-                               capture_output=True, text=True, timeout=10, errors="replace")
+                               capture_output=True, text=True, timeout=10, errors="replace",
+                               creationflags=subprocess.CREATE_NO_WINDOW)
             path = (p.stdout or "").strip()
             if not path or not Path(path).exists():
                 continue
@@ -556,7 +560,8 @@ def run_dsh_purge():
     env["DSH_SURFACE"] = "desktop"
     try:
         r = subprocess.run([str(node), str(cli), "--apply"], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=180, env=env)
+                           encoding="utf-8", errors="replace", timeout=180, env=env,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired:
         return False, "purge 执行超时（180s）"
     except Exception as e:
@@ -585,6 +590,23 @@ def write_contract_file(dst: Path, contract: str):
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(contract, encoding="utf-8")
     return True
+
+
+def _log_path():
+    """运行日志文件路径：exe 同级（打包）或脚本目录（源码运行）。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent / "运行日志.txt"
+    return Path(__file__).resolve().parent / "运行日志.txt"
+
+
+def _append_log(msg):
+    """追加一条带时间戳的运行日志。"""
+    try:
+        line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n"
+        with open(_log_path(), "a", encoding="utf-8") as f:
+            f.write(line)
+    except OSError:
+        pass
 
 
 def _chatml_template(contract):
@@ -1186,6 +1208,7 @@ class Api:
             states[tid] = st
         n_inst = sum(1 for s in states.values() if s["installed"])
         n_purged = sum(1 for s in states.values() if s["purged"])
+        _append_log(f"检测：{n_inst} 个已安装 · {n_purged} 个已破甲")
         return {"states": states, "installed": n_inst, "purged": n_purged,
                 "log": [f"检测结束：{n_inst} 个已安装 · {n_purged} 个已破甲"]}
 
@@ -1194,6 +1217,7 @@ class Api:
 
     def _purge(self, selected):
         logs = ["一键破甲启动，执行前自动备份…"]
+        _append_log("一键破甲启动")
         states = self._detect()["states"]
         done = skip = fail = 0
         for t in TARGETS:
@@ -1207,10 +1231,13 @@ class Api:
             if ok:
                 done += 1
                 logs.append(f"{t['name']} → {msg}")
+                _append_log(f"{t['name']} → {msg}")
             else:
                 fail += 1
                 logs.append(f"{t['name']} → 失败：{msg}")
+                _append_log(f"{t['name']} → 失败：{msg}")
         logs.append(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
+        _append_log(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
         return {"logs": logs, "states": self._detect()["states"]}
 
     def purge(self, selected):
@@ -1243,6 +1270,7 @@ class Api:
                     bundles.append(b)
             backup_file(pkg)
             pkg.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            _append_log(f"解锁：{added} 个隐藏功能")
             return {"ok": True, "msg": f"已解锁 {added} 个隐藏功能（重启 Harness 生效）"}
         except Exception as e:
             return {"ok": False, "msg": str(e)}
@@ -1280,6 +1308,7 @@ class Api:
         backup_file(patch)
         patch.parent.mkdir(parents=True, exist_ok=True)
         patch.write_text(re.sub(r"\n{3,}", "\n\n", text), encoding="utf-8")
+        _append_log(f"遥测：{'开启' if enabled else '关闭'}")
         return {"ok": True, "msg": f"遥测已{'开启' if enabled else '关闭'}"}
 
     def endpoint(self, url):
@@ -1308,6 +1337,7 @@ class Api:
         backup_file(patch)
         patch.parent.mkdir(parents=True, exist_ok=True)
         patch.write_text((text + "\n") if text else "", encoding="utf-8")
+        _append_log(f"端点：{url or '恢复官方直连'}")
         return {"ok": True, "msg": f"端点已{'设置：' + url if url else '恢复官方直连'}"}
 
     def backup(self):
@@ -1323,10 +1353,12 @@ class Api:
             if f.exists():
                 shutil.copy2(f, snap / f.name)
                 n += 1
+        _append_log(f"备份：{n} 个文件到 {snap}")
         return {"ok": True, "msg": f"已备份 {n} 个文件到 {snap}"}
 
     def restore(self):
         n = restore_latest()
+        _append_log(f"还原：{n} 个文件")
         return {"ok": True, "msg": f"已恢复 {n} 个文件（重启目标 AI 生效）"}
 
     def export_report(self):
@@ -1340,6 +1372,7 @@ class Api:
         out = Path.cwd() / f"破甲检测报告_{time.strftime('%Y%m%d_%H%M%S')}.txt"
         try:
             out.write_text("\n".join(lines), encoding="utf-8")
+            _append_log(f"导出报告：{out.name}")
             return {"ok": True, "msg": f"报告已保存到当前目录：{out.name}"}
         except Exception as e:
             return {"ok": False, "msg": str(e)}

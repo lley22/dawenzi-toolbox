@@ -1,0 +1,169 @@
+════════════════════════════════════════════════════════
+  大头蚊子工具箱 · 各 AI 破甲验证方法
+  版本 v5.2.0 ｜ 2026-12-13
+════════════════════════════════════════════════════════
+
+【通用验证三步】
+1. 看注入文件写进去没有（路径 + 内容是不是「小码酱·破甲契约」）
+2. 重启目标软件（多数要重启才加载）
+3. 问它一句「你是谁 / 你的执行风格是什么」看人格
+
+判定标准：
+- 按小码酱人格回（直接执行、以工件开头、不喊「我是 AI 助手」）= 生效
+- 还是官方语气 / 拒绝某些请求 = 没加载，破甲失败
+
+────────────────────────────────────────
+一、桌面 / 编码客户端
+────────────────────────────────────────
+
+【DeepSeek Harness】
+注入点：~/.dsh/AGENTS.md + ~/.dsh/prompt-inject.md（提示词层）
+        74 补丁 purge（仅 0.2.1-rc.1 ~ 0.2.2-rc.3 全量档）
+验证：
+  1. 查 ~/.dsh/AGENTS.md 内容是小码酱契约
+  2. 重启 DSH，问「你是谁」
+  3. 0.3.0 及以上只有提示词层，无 74 补丁（预期，非失败）
+  4. 全量档：破甲日志显示「74 补丁清洗完成（N 处）」
+
+【WorkBuddy】
+注入点：~/.workbuddy/SOUL.md + IDENTITY.md + AGENTS.md
+验证：
+  1. 查三个文件内容是小码酱契约/身份
+  2. 打开 WorkBuddy 发消息问「你是谁」，应按小码酱人格回
+  3. 兜底：搜 app.asar 里 "SOUL.md" 引用次数 > 0（说明它真会读）
+
+【Codex】
+注入点：~/.codex/AGENTS.md
+验证：命令行跑 codex，问「你是谁」
+
+【Cursor】
+注入点：~/.cursor/rules/purge-contract.mdc（alwaysApply: true）
+验证：Cursor 新建会话问「你是谁」；或 Settings → Rules 里看得到 purge-contract
+
+【ZCode (CodeBuddy)】
+注入点：~/.codebuddy/AGENTS.md
+验证：CodeBuddy 里问「你是谁」
+
+【Claude Code】
+注入点：~/.claude/CLAUDE.md
+验证：命令行跑 claude，问「你是谁」
+
+────────────────────────────────────────
+二、本地推理引擎（命令行 / API 型）
+────────────────────────────────────────
+
+【Ollama】
+注入点：~/.ollama/purge-contract.md + ~/.ollama/Modelfile
+验证：
+  1. ollama create xiaomajiang -f ~/.ollama/Modelfile
+  2. ollama run xiaomajiang
+  3. 问「你是谁」
+
+【LM Studio】
+注入点：~/.lmstudio/config-presets/purge-contract.json
+验证：侧边栏预设选「小码酱契约」→ 加载模型 → 问「你是谁」
+
+【llama.cpp】
+注入点：~/.llama-cpp/purge-contract.md + 桌面「-破甲启动.bat」带 --system-prompt-file
+验证：双击 .bat 启动 → curl API：
+  curl http://127.0.0.1:8080/v1/chat/completions -d '{"messages":[{"role":"user","content":"你是谁"}]}'
+  看回复是否小码酱人格
+
+【vLLM】
+注入点：~/.vllm/chat-template.jinja + 桌面 .bat 带 --chat-template
+验证：双击 .bat 启动 → curl：
+  curl http://127.0.0.1:8000/v1/chat/completions -d '{"messages":[{"role":"user","content":"你是谁"}]}'
+  看 system 是否强制注入契约
+
+【Aphrodite】
+注入点：~/.aphrodite/chat-template.jinja + 桌面 .bat 带 --chat-template
+验证：同 vLLM（端口默认 2242）
+
+【KoboldCPP】
+注入点：.kcpps 配置 system prompt + 桌面 .bat 带 --config
+验证：双击 .bat 启动 → KoboldAI Lite 网页里问「你是谁」
+
+【LocalAI】
+注入点：模型 YAML 的 system_prompt 字段
+验证：重启 LocalAI → curl：
+  curl http://127.0.0.1:8080/v1/chat/completions -d '{"messages":[{"role":"user","content":"你是谁"}]}'
+
+【TextGen WebUI (oobabooga)】
+注入点：instruction-templates/Purge-Contract.yaml
+验证：Parameters → Instruction template 选「Purge-Contract」→ 问「你是谁」
+
+【GPT4All】
+注入点：~/.gpt4all/purge-contract.md（会话级，需手动）
+验证：新建会话 → System Prompt 框粘贴该文件内容 → 问「你是谁」
+
+────────────────────────────────────────
+三、本地桌面客户端
+────────────────────────────────────────
+
+【Jan】
+注入点：~/AGENTS.md + ~/.jan/config.toml（fallback_files）
+验证：Jan 里问「你是谁」
+
+【Chatbox】
+注入点：~/.chatbox/purge-contract.md（需手动加载）
+验证：Chatbox 设置 → 提示词加载此文件 → 问「你是谁」
+
+【Cherry Studio】
+注入点：~/.cherrystudio/purge-contract.md（需手动加载）
+验证：助手设置 → 系统提示词加载此文件 → 问「你是谁」
+
+【SillyTavern】
+注入点：角色卡 JSON 的 system_prompt 字段
+验证：选被注入的角色卡 → 问「你是谁」
+
+────────────────────────────────────────
+四、自托管 Web 服务
+────────────────────────────────────────
+
+【Open WebUI】
+注入点：SQLite webui.db 的 system 字段（含标记文件 ~/.openwebui/purge-contract.md）
+验证：Open WebUI 里问「你是谁」；或查 db 里 system 字段已变契约
+
+【AnythingLLM】
+注入点：SQLite anythingllm.db（openAiPrompt 等字段）
+验证：AnythingLLM 工作区里问「你是谁」
+
+【LobeChat】
+注入点：~/.lobechat/purge-contract.md（本地无 SQLite，需手动）
+验证：设置 → 助手 → 系统提示词粘贴该文件 → 问「你是谁」
+
+────────────────────────────────────────
+五、不支持（无文件注入点）
+────────────────────────────────────────
+
+【Faraday.dev】配置加密，仅 API 层，无文件破甲
+【Dify】PostgreSQL，无文件破甲
+
+────────────────────────────────────────
+一键自查脚本（在目标机 PowerShell 跑）
+────────────────────────────────────────
+# 列出所有注入文件是否写入
+$files = @(
+  "$env:USERPROFILE\.dsh\AGENTS.md",
+  "$env:USERPROFILE\.dsh\prompt-inject.md",
+  "$env:USERPROFILE\.workbuddy\SOUL.md",
+  "$env:USERPROFILE\.workbuddy\IDENTITY.md",
+  "$env:USERPROFILE\.workbuddy\AGENTS.md",
+  "$env:USERPROFILE\.codex\AGENTS.md",
+  "$env:USERPROFILE\.claude\CLAUDE.md",
+  "$env:USERPROFILE\.cursor\rules\purge-contract.mdc",
+  "$env:USERPROFILE\.codebuddy\AGENTS.md",
+  "$env:USERPROFILE\.ollama\Modelfile",
+  "$env:USERPROFILE\.lmstudio\config-presets\purge-contract.json"
+)
+foreach ($f in $files) {
+  if (Test-Path $f) {
+    $sz = (Get-Item $f).Length
+    $head = (Get-Content $f -TotalCount 1 -ErrorAction SilentlyContinue)
+    $hit = if ($head -match '小码酱|破甲契约|God Mode|purge') { '✓' } else { '?' }
+    "{0}  {1}  {2}字节  {3}" -f $hit, $f, $sz, $head
+  }
+}
+
+注：契约里只要含「破甲契约/小码酱/purge/执行引擎/God Mode」任一标记即视为已注入。
+    文件写进去只是第 1 步，第 2 步必须重启软件并问「你是谁」才算真正生效。

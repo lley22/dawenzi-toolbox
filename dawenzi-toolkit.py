@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.0.6"
+VERSION = "v5.0.7"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -947,21 +947,29 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     if(grid){
       grid.querySelectorAll('.target').forEach(function(card){
         var dt=card.getAttribute('data-t');
-        var st=states[IDMAP[dt]]||{installed:false,purged:false};
+        var tid=IDMAP[dt];
+        var st=states[tid]||{installed:false,purged:false};
         card.classList.remove('sel','off');
         if(st.installed){card.classList.add('sel');nInst++;nSel++;}
         else{card.classList.add('off');}
         var tag=card.querySelector('.tag-off');
         if(tag){tag.style.display=st.installed?'none':'';}
+        var dot=card.querySelector('.tierdot');
+        if(dot){dot.remove();}
+        if(st.installed && tid==='dsh'){
+          var c=st.supported==='full'?'#3fb950':(st.supported==='prompt'?'#d29922':'#8b949e');
+          var d=document.createElement('span');
+          d.className='tierdot';
+          d.style.background=c;
+          d.title=st.supported==='full'?'全量 purge（74 补丁 + 提示词）':(st.supported==='prompt'?'仅提示词（此版本不支持 purge）':'未验证');
+          card.appendChild(d);
+        }
         var how=card.querySelector('.how');
         if(how){
           var base=how.textContent.replace(/ ·.*$/,'');
           var extra='';
           if(st.installed){
             if(st.version)extra+=' · '+st.version;
-            if(st.supported==='full')extra+=' · 全量 purge';
-            else if(st.supported==='prompt')extra+=' · 仅提示词';
-            else if(st.supported==='unknown')extra+=' · 未验证';
             extra+=st.purged?' · 已破甲':' · 已安装';
           }
           how.textContent=base+extra;

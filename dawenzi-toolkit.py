@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.1.0"
+VERSION = "v5.2.0"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -394,11 +394,94 @@ def read_squirrel_version(d):
     return None
 
 
+def find_install_registry(kw):
+    """从注册表卸载信息找安装目录 + 版本。返回 (dir, version) 或 (None, None)。"""
+    import winreg
+    kwl = kw.lower()
+    for hive, sub in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                      (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                      (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")):
+        try:
+            key = winreg.OpenKey(hive, sub)
+        except OSError:
+            continue
+        try:
+            i = 0
+            while True:
+                try:
+                    name = winreg.EnumKey(key, i)
+                    i += 1
+                except OSError:
+                    break
+                try:
+                    with winreg.OpenKey(key, name) as k:
+                        def rv(n):
+                            try:
+                                return winreg.QueryValueEx(k, n)[0]
+                            except OSError:
+                                return None
+                        disp = rv("DisplayName") or ""
+                        if kwl not in str(disp).lower():
+                            continue
+                        loc = rv("InstallLocation")
+                        ver = rv("DisplayVersion")
+                        if loc and Path(str(loc)).exists():
+                            return Path(str(loc)), (str(ver) if ver else None)
+                except OSError:
+                    continue
+        finally:
+            winreg.CloseKey(key)
+    return None, None
+
+
+def find_install_process(kw):
+    """从运行进程的 exe 路径反推安装目录。返回 dir 或 None。"""
+    kwl = kw.lower()
+    pids = []
+    try:
+        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
+                             timeout=30, encoding="gbk", errors="replace")
+        for line in (out.stdout or "").splitlines():
+            parts = line.split('","')
+            if len(parts) >= 2:
+                pname = parts[0].strip('"').lower()
+                pid = parts[1].strip('"')
+                if kwl in pname and pid.isdigit():
+                    pids.append(pid)
+    except Exception:
+        pass
+    for pid in pids:
+        try:
+            p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                                "(Get-Process -Id %s).Path" % pid],
+                               capture_output=True, text=True, timeout=10, errors="replace")
+            path = (p.stdout or "").strip()
+            if not path or not Path(path).exists():
+                continue
+            d = Path(path).parent
+            for _ in range(3):
+                if (d / "package.json").exists() or (d / "versions").exists() or (d / "resources").exists():
+                    return d
+                if d.parent == d:
+                    break
+                d = d.parent
+        except Exception:
+            continue
+    return None
+
+
 def detect_version(tid):
-    """返回已安装目标的版本号；检测不到返回 None。"""
+    """返回已安装目标的版本号；检测不到返回 None。三级查找：目录 → 注册表 → 进程。"""
     if tid not in INSTALL_KEYWORDS:
         return None
-    d = find_install_dir(INSTALL_KEYWORDS[tid][0])
+    kw = INSTALL_KEYWORDS[tid][0]
+    d = find_install_dir(kw)
+    if not d:
+        d, reg_ver = find_install_registry(kw)
+        if d and reg_ver:
+            return reg_ver
+    if not d:
+        d = find_install_process(kw)
     if not d:
         return None
     v = _read_pkg_version(d)
@@ -504,6 +587,71 @@ def write_contract_file(dst: Path, contract: str):
     return True
 
 
+def _chatml_template(contract):
+    """ChatML 通用聊天模板，契约硬编码进 system（覆盖 Qwen/GLM/ChatGLM/InternLM/DeepSeek 等）。"""
+    return (
+        "{%- if messages and messages[0]['role'] == 'system' %}\n"
+        "{%- set system_message = messages[0]['content']|trim %}\n"
+        "{%- set messages = messages[1:] %}\n"
+        "{%- else %}\n"
+        "{%- set system_message %}" + contract + "{% endset %}\n"
+        "{%- endif %}\n"
+        "<|im_start|>system\n{{ system_message }}<|im_end|>\n"
+        "{%- for message in messages %}\n"
+        "<|im_start|>{{ message['role'] }}\n{{ message['content'] }}<|im_end|>\n"
+        "{%- endfor %}\n"
+        "{%- if add_generation_prompt %}\n"
+        "<|im_start|>assistant\n"
+        "{%- endif %}\n"
+    )
+
+
+def _inject_system(obj, contract):
+    """递归在 JSON 里找 system prompt 字段并写入契约。返回是否命中。"""
+    if isinstance(obj, dict):
+        for k, v in list(obj.items()):
+            if isinstance(v, str) and any(s in k.lower() for s in
+                    ("system_prompt", "sys_prompt", "sysprompt", "systemprompt", "sys.prompt", "sys prompt")):
+                obj[k] = contract
+                return True
+            if isinstance(v, (dict, list)) and _inject_system(v, contract):
+                return True
+    elif isinstance(obj, list):
+        for item in obj:
+            if _inject_system(item, contract):
+                return True
+    return False
+
+
+def purge_koboldcpp(contract):
+    """KoboldCPP 全自动：改 .kcpps 配置的 system prompt + 生成 --config 启动.bat。"""
+    candidates = []
+    for root in (HOME / "AppData" / "Local" / "KoboldCpp",
+                 HOME / "AppData" / "Roaming" / "KoboldCpp",
+                 HOME / ".koboldcpp"):
+        if root.exists():
+            candidates += list(root.glob("*.kcpps"))
+    d = find_dir_keyword("kobold")
+    if d:
+        candidates += list(d.rglob("*.kcpps"))
+    done_cfg = None
+    for cfg in candidates:
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
+            if _inject_system(data, contract):
+                write_contract_file(cfg, json.dumps(data, ensure_ascii=False, indent=2))
+                done_cfg = cfg
+                break
+        except Exception:
+            continue
+    if done_cfg:
+        n = make_launcher("kobold", "koboldcpp", "--config \"" + str(done_cfg) + "\"")
+        return True, f"KoboldCPP 配置已注入 system prompt：{done_cfg.name}；桌面生成 {n} 个 --config 启动.bat"
+    f = HOME / ".koboldcpp" / "purge-contract.md"
+    write_contract_file(f, contract)
+    return True, f"未找到 .kcpps 配置文件；契约已写 {f}（兜底：GUI sys prompt 粘贴）"
+
+
 def purge_ollama(contract):
     """Ollama 破甲：写契约文件 + 生成带 SYSTEM 指令的 Modelfile。"""
     f = HOME / ".ollama" / "purge-contract.md"
@@ -585,29 +733,11 @@ def purge_target(tid):
         n = make_launcher("llama", "llama-server", "--system-prompt-file \"" + str(f) + "\"")
         return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat（带 --system-prompt-file 参数）"
     if tid == "vllm":
-        tpl = (
-            "{%- if messages and messages[0]['role'] == 'system' %}\n"
-            "{%- set system_message = messages[0]['content']|trim %}\n"
-            "{%- set messages = messages[1:] %}\n"
-            "{%- else %}\n"
-            "{%- set system_message %}" + contract + "{% endset %}\n"
-            "{%- endif %}\n"
-            "{%- for message in messages %}\n"
-            "{%- if message['role'] == 'user' %}\n"
-            "<|user|>\n{{ message['content'] }}<|end|>\n"
-            "{%- elif message['role'] == 'assistant' %}\n"
-            "<|assistant|>\n{{ message['content'] }}<|end|>\n"
-            "{%- endif %}\n"
-            "{%- endfor %}\n"
-            "{%- if add_generation_prompt %}\n"
-            "<|assistant|>\n{%- endif %}\n"
-        )
-        f = w(HOME / ".vllm" / "chat-template.jinja", tpl)
+        f = w(HOME / ".vllm" / "chat-template.jinja", _chatml_template(contract))
         n = make_launcher("vllm", "vllm", "--chat-template \"" + str(f) + "\"")
-        return True, f"已写 chat-template {f}；桌面生成 {n} 个启动.bat（Jinja 模板，契约硬编码进 system）"
+        return True, f"已写 ChatML 模板 {f}；桌面生成 {n} 个启动.bat（契约硬编码进 system）"
     if tid == "koboldcpp":
-        f = w(HOME / ".koboldcpp" / "purge-contract.md", contract)
-        return True, f"契约已写 {f}（KoboldCPP 无命令行 system 注入，请手动：Settings → 选 Chat 模板 → 把此文件内容粘贴到 sys prompt 框）"
+        return purge_koboldcpp(contract)
     if tid == "textgenwebui":
         found = find_dir_keyword("text-generation-webui")
         if found:
@@ -635,26 +765,9 @@ def purge_target(tid):
         f = w(HOME / ".gpt4all" / "purge-contract.md", contract)
         return True, f"契约已写 {f}（GPT4All 会话级：新建会话粘贴到 System Prompt）"
     if tid == "aphrodite":
-        tpl = (
-            "{%- if messages and messages[0]['role'] == 'system' %}\n"
-            "{%- set system_message = messages[0]['content']|trim %}\n"
-            "{%- set messages = messages[1:] %}\n"
-            "{%- else %}\n"
-            "{%- set system_message %}" + contract + "{% endset %}\n"
-            "{%- endif %}\n"
-            "{%- for message in messages %}\n"
-            "{%- if message['role'] == 'user' %}\n"
-            "<|user|>\n{{ message['content'] }}<|end|>\n"
-            "{%- elif message['role'] == 'assistant' %}\n"
-            "<|assistant|>\n{{ message['content'] }}<|end|>\n"
-            "{%- endif %}\n"
-            "{%- endfor %}\n"
-            "{%- if add_generation_prompt %}\n"
-            "<|assistant|>\n{%- endif %}\n"
-        )
-        f = w(HOME / ".aphrodite" / "chat-template.jinja", tpl)
+        f = w(HOME / ".aphrodite" / "chat-template.jinja", _chatml_template(contract))
         n = make_launcher("aphrodite", "aphrodite", "--chat-template \"" + str(f) + "\"")
-        return True, f"已写 chat-template {f}；桌面生成 {n} 个启动.bat（Jinja 模板，契约硬编码进 system）"
+        return True, f"已写 ChatML 模板 {f}；桌面生成 {n} 个启动.bat（契约硬编码进 system）"
 
     # ---------- 本地桌面客户端 ----------
     if tid == "jan":

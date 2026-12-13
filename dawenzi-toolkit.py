@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.2.0 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.3.0 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -107,7 +107,7 @@ def load_contract():
 # ===========================================================================
 TARGETS = [
     {"id": "dsh", "name": "DeepSeek Harness", "icon": "DS", "color": "#58a6ff", "how": "prompt-inject.md 注入"},
-    {"id": "workbuddy", "name": "WorkBuddy", "icon": "WB", "color": "#3fb950", "how": "SOUL.md + AGENTS.md 契约"},
+    {"id": "workbuddy", "name": "WorkBuddy", "icon": "WB", "color": "#3fb950", "how": "模板+SOUL/IDENTITY+发送层"},
     {"id": "codex", "name": "Codex", "icon": "CX", "color": "#39c5cf", "how": "AGENTS.md 注入"},
     {"id": "cursor", "name": "Cursor", "icon": "CU", "color": "#bc8cff", "how": "rules .mdc 注入"},
     {"id": "zcode", "name": "ZCode", "icon": "ZC", "color": "#d29922", "how": "AGENTS 与记忆"},

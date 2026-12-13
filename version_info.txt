@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(5, 0, 7, 0),
-    prodvers=(5, 0, 7, 0),
+    filevers=(5, 0, 8, 0),
+    prodvers=(5, 0, 8, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
           '080404b0',
           [StringStruct('CompanyName', '大头蚊子'),
            StringStruct('FileDescription', '大头蚊子工具箱'),
-           StringStruct('FileVersion', '5.0.7'),
+           StringStruct('FileVersion', '5.0.8'),
            StringStruct('InternalName', '大头蚊子工具箱'),
            StringStruct('LegalCopyright', '© 2026 大头蚊子'),
            StringStruct('OriginalFilename', '大头蚊子工具箱.exe'),
            StringStruct('ProductName', '大头蚊子工具箱'),
-           StringStruct('ProductVersion', '5.0.7')]
+           StringStruct('ProductVersion', '5.0.8')]
         )
       ]
     ),

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.3.2 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.3.3 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.3.2"
+VERSION = "v5.3.3"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -787,18 +787,18 @@ def _wb_js_inject(body_expr, persona_js):
 
 
 def _wb_patch_bundle(path, persona_js):
-    """在 bundle 的发送层锚点插入注入代码。返回 (是否已注入, 命中数)。"""
+    """在 bundle 的发送层锚点插入注入代码。返回 (status, 命中数)。status ∈ injected / already / no_anchor。"""
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError:
-        return False, 0
+        return "no_anchor", 0
     if WB_MARKER in text:
-        return False, 0  # 已注入，幂等
+        return "already", 0  # 已注入，幂等
     chat = len(WB_CHAT_RX.findall(text))
     resp = len(WB_RESP_RX.findall(text))
     trans = len(WB_TRANSPORT_RX.findall(text))
     if chat + resp + trans == 0:
-        return False, 0  # 没有锚点，跳过
+        return "no_anchor", 0  # 没有锚点，跳过
 
     def inj(body):
         return _wb_js_inject(body, persona_js)
@@ -808,22 +808,24 @@ def _wb_patch_bundle(path, persona_js):
     new = WB_RESP_RX.sub(lambda m: m.group('head') + inj(m.group('a')) + m.group('ret'), new)
     new = WB_TRANSPORT_RX.sub(lambda m: m.group('head') + inj(m.group('i') + '.body') + m.group('ret'), new)
     if new == text:
-        return False, 0
+        return "no_anchor", 0
     backup_file(path)
     path.write_text(new, encoding="utf-8")
-    return True, chat + resp + trans
+    return "injected", chat + resp + trans
 
 
 def _wb_code_inject(contract):
-    """WorkBuddy 代码层：改 cli/dist 发送层，发送前强制替换 system prompt。返回 (命中数, 注入点数)。"""
+    """WorkBuddy 代码层：改 cli/dist 发送层。返回 (新注入文件数, 注入点数, 已注入文件数, 未命中文件数)。"""
     persona = HOME / ".workbuddy" / "purge-persona.md"
     write_contract_file(persona, contract)
     persona_js = str(persona).replace("\\", "/").replace('"', '\\"')
     d = find_install_dir("workbuddy")
     if not d:
-        return 0, 0
+        return 0, 0, 0, 0
     hit = 0
     points = 0
+    already = 0
+    no_anchor = 0
     vdir = d / "versions"
     if vdir.exists():
         try:
@@ -834,19 +836,27 @@ def _wb_code_inject(contract):
                 if not dist.exists():
                     continue
                 for bundle in dist.glob("codebuddy*.mjs"):
-                    ok, n = _wb_patch_bundle(bundle, persona_js)
-                    if ok:
+                    status, n = _wb_patch_bundle(bundle, persona_js)
+                    if status == "injected":
                         hit += 1
                         points += n
+                    elif status == "already":
+                        already += 1
+                    else:
+                        no_anchor += 1
                 for lazy in dist.glob("lazy-*"):
                     for chunk in lazy.glob("*.mjs"):
-                        ok, n = _wb_patch_bundle(chunk, persona_js)
-                        if ok:
+                        status, n = _wb_patch_bundle(chunk, persona_js)
+                        if status == "injected":
                             hit += 1
                             points += n
+                        elif status == "already":
+                            already += 1
+                        else:
+                            no_anchor += 1
         except OSError:
             pass
-    return hit, points
+    return hit, points, already, no_anchor
 
 
 def purge_workbuddy(contract):
@@ -866,13 +876,15 @@ def purge_workbuddy(contract):
     write_contract_file(HOME / ".workbuddy" / "IDENTITY.md", WB_IDENTITY)
     write_contract_file(HOME / ".workbuddy" / "AGENTS.md", contract)
     # 代码层：改发送层
-    n_code, n_pt = _wb_code_inject(contract)
+    n_code, n_pt, n_already, n_noanchor = _wb_code_inject(contract)
     msg = (f"WorkBuddy 上帝模式注入完成：模板 {n_tpl} 个 + 账号级 {n_personal} 套 + "
            f"SOUL/IDENTITY/AGENTS + 代码层发送 {n_code} 个文件/{n_pt} 点")
-    if n_code == 0:
-        msg += "（未命中发送层锚点，可能版本结构变了，仅提示词层生效）"
-    else:
+    if n_code > 0:
         msg += "（重启并新建会话生效）"
+    elif n_already > 0:
+        msg += f"（发送层已注入过 {n_already} 个文件，幂等跳过，无需重复）"
+    else:
+        msg += "（未命中发送层锚点，版本结构可能变了，仅提示词层生效）"
     return True, msg
 
 

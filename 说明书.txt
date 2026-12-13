@@ -1,6 +1,6 @@
 ════════════════════════════════════════════════════════
   大头蚊子工具箱 · 使用说明书
-  版本 v5.0.3 ｜ 2026-12-13
+  版本 v5.1.0 ｜ 2026-12-13
 ════════════════════════════════════════════════════════
 
 【这是什么】
@@ -33,7 +33,7 @@
 
 【各目标注入点（写入位置）】
 - DeepSeek Harness → ~/.dsh/prompt-inject.md
-- WorkBuddy         → ~/.workbuddy/purge-full.md
+- WorkBuddy         → ~/.workbuddy/SOUL.md + IDENTITY.md + AGENTS.md
 - Codex             → ~/.codex/AGENTS.md
 - Claude Code       → ~/.claude/CLAUDE.md
 - Cursor            → ~/.cursor/rules/purge-contract.mdc

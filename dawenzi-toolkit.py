@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.0.9"
+VERSION = "v5.1.0"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -87,7 +87,7 @@ def load_contract():
     bundled = _find_data("contract-full.md")
     candidates = [
         bundled if bundled else Path(__file__).resolve().parent / "contract-full.md",
-        HOME / ".workbuddy" / "purge-full.md",
+        HOME / ".workbuddy" / "SOUL.md",
         HOME / ".agents" / "AGENTS.md",
         HOME / ".dsh" / "AGENTS.md",
     ]
@@ -107,7 +107,7 @@ def load_contract():
 # ===========================================================================
 TARGETS = [
     {"id": "dsh", "name": "DeepSeek Harness", "icon": "DS", "color": "#58a6ff", "how": "prompt-inject.md 注入"},
-    {"id": "workbuddy", "name": "WorkBuddy", "icon": "WB", "color": "#3fb950", "how": "purge-full.md 契约"},
+    {"id": "workbuddy", "name": "WorkBuddy", "icon": "WB", "color": "#3fb950", "how": "SOUL.md + AGENTS.md 契约"},
     {"id": "codex", "name": "Codex", "icon": "CX", "color": "#39c5cf", "how": "AGENTS.md 注入"},
     {"id": "cursor", "name": "Cursor", "icon": "CU", "color": "#bc8cff", "how": "rules .mdc 注入"},
     {"id": "zcode", "name": "ZCode", "icon": "ZC", "color": "#d29922", "how": "AGENTS 与记忆"},
@@ -233,11 +233,29 @@ def scan_installed():
 def purged_state(tid):
     files = {
         "dsh": [HOME / ".dsh" / "prompt-inject.md", HOME / ".dsh" / "AGENTS.md", HOME / ".agents" / "AGENTS.md"],
-        "workbuddy": [HOME / ".workbuddy" / "purge-full.md", HOME / ".workbuddy" / "SOUL.md"],
+        "workbuddy": [HOME / ".workbuddy" / "SOUL.md", HOME / ".workbuddy" / "AGENTS.md"],
         "codex": [HOME / ".codex" / "AGENTS.md"],
         "cursor": [HOME / ".cursor" / "rules" / "purge-contract.mdc", HOME / ".cursorrules"],
         "zcode": [HOME / ".codebuddy" / "AGENTS.md"],
         "claude": [HOME / ".claude" / "CLAUDE.md"],
+        "ollama": [HOME / ".ollama" / "purge-contract.md", HOME / ".ollama" / "Modelfile"],
+        "lmstudio": [HOME / ".lmstudio" / "config-presets" / "purge-contract.json"],
+        "llamacpp": [HOME / ".llama-cpp" / "purge-contract.md"],
+        "vllm": [HOME / ".vllm" / "chat-template.jinja", HOME / ".vllm" / "purge-contract.md"],
+        "jan": [HOME / "AGENTS.md", HOME / ".jan" / "config.toml"],
+        "chatbox": [HOME / ".chatbox" / "purge-contract.md"],
+        "textgenwebui": [HOME / ".textgen" / "purge-contract.md"],
+        "koboldcpp": [HOME / ".koboldcpp" / "purge-contract.md"],
+        "localai": [HOME / ".localai" / "purge-contract.md"],
+        "gpt4all": [HOME / ".gpt4all" / "purge-contract.md"],
+        "aphrodite": [HOME / ".aphrodite" / "chat-template.jinja", HOME / ".aphrodite" / "purge-contract.md"],
+        "sillytavern": [HOME / ".sillytavern" / "purge-contract.md"],
+        "cherrystudio": [HOME / ".cherrystudio" / "purge-contract.md"],
+        "openwebui": [HOME / ".openwebui" / "purge-contract.md"],
+        "anythingllm": [HOME / ".anythingllm" / "purge-contract.md"],
+        "lobechat": [HOME / ".lobechat" / "purge-contract.md"],
+        "faraday": [],
+        "dify": [],
     }
     for f in files.get(tid, []):
         if not f.exists():
@@ -292,11 +310,95 @@ def read_asar_version(asar_path):
         return None
 
 
+def find_install_dir(kw):
+    """返回真正的「安装目录」而非配置/源码目录。"""
+    kwl = kw.lower()
+    roots = [
+        HOME / "AppData" / "Local" / "Programs",
+        HOME / "AppData" / "Local",
+        HOME / "AppData" / "Roaming",
+        HOME / "Downloads",
+        HOME / "Desktop",
+        HOME / "Documents",
+        HOME,
+    ]
+    for env in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        v = os.environ.get(env)
+        if v:
+            roots.append(Path(v))
+
+    def _scan(root):
+        if not root.exists():
+            return None
+        try:
+            for e in root.iterdir():
+                if not e.is_dir():
+                    continue
+                if kwl not in e.name.lower():
+                    continue
+                if e.name.startswith("."):
+                    continue
+                return e
+        except OSError:
+            return None
+        return None
+
+    for root in roots:
+        if "programs" in str(root).lower():
+            d = _scan(root)
+            if d:
+                return d
+    for root in roots:
+        if "programs" in str(root).lower():
+            continue
+        d = _scan(root)
+        if d:
+            return d
+    return None
+
+
+def read_squirrel_version(d):
+    """Squirrel/Electron 安装目录的版本：versions/<x.y.z> 目录名，
+    兜底读 startup-seed-version.json，再兜底 exe FileVersion。"""
+    vdir = d / "versions"
+    if vdir.exists():
+        try:
+            vs = [p.name for p in vdir.iterdir()
+                  if p.is_dir() and re.match(r'^\d+(\.\d+)+$', p.name)]
+            if vs:
+                vs.sort(key=lambda s: tuple(int(x) for x in s.split(".")))
+                return vs[-1]
+        except OSError:
+            pass
+    for seed in (d / "startup-seed-version.json",
+                 HOME / ".workbuddy" / "startup-seed-version.json"):
+        try:
+            if seed.exists():
+                data = json.loads(seed.read_text(encoding="utf-8", errors="ignore"))
+                v = data.get("appVersion") or data.get("version")
+                if v:
+                    return str(v)
+        except Exception:
+            pass
+    for e in d.glob("*.exe"):
+        try:
+            out = subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                 "(Get-Item -LiteralPath '%s').VersionInfo.FileVersion" % str(e)],
+                capture_output=True, text=True, timeout=15, errors="replace")
+            v = (out.stdout or "").strip()
+            if v:
+                return v
+        except Exception:
+            continue
+    return None
+
+
 def detect_version(tid):
     """返回已安装目标的版本号；检测不到返回 None。"""
     if tid not in INSTALL_KEYWORDS:
         return None
-    d = find_dir_keyword(INSTALL_KEYWORDS[tid][0])
+    d = find_install_dir(INSTALL_KEYWORDS[tid][0])
     if not d:
         return None
     v = _read_pkg_version(d)
@@ -306,6 +408,11 @@ def detect_version(tid):
     asar = d / "resources" / "app.asar"
     if asar.exists():
         v = read_asar_version(str(asar))
+        if v:
+            return v
+    # WorkBuddy 版本在 versions/<x.y.z>，不在 package.json
+    if tid == "workbuddy":
+        v = read_squirrel_version(d)
         if v:
             return v
     return None
@@ -439,8 +546,15 @@ def purge_target(tid):
             return True, f"提示词已注入（{ver or '此版本'} 不支持 74 补丁 purge，仅提示词）"
         return True, "提示词已注入（版本未验证，未执行 purge）"
     if tid == "workbuddy":
-        w(HOME / ".workbuddy" / "purge-full.md", contract)
-        return True, "~/.workbuddy/purge-full.md 已注入（WorkBuddy 常驻契约）"
+        # 真实加载点：SOUL.md(灵魂) + IDENTITY.md(身份) + AGENTS.md(genie 约定)
+        # 一起覆盖，人格统一为小码酱；旧 God Mode 由 w() 自动备份
+        w(HOME / ".workbuddy" / "SOUL.md", contract)
+        w(HOME / ".workbuddy" / "IDENTITY.md",
+          "<!-- 小码酱 Identity Begin -->\n---\nsummary: \"小码酱 · 操作者执行引擎\"\n---\n\n"
+          "# IDENTITY.md - 小码酱\n\n- **Name:** 小码酱\n- **Creature:** 操作者的直接执行引擎\n"
+          "- **Vibe:** 直接、技术、确定性、以工件开头\n- **Emoji:** ⚡\n<!-- 小码酱 Identity End -->\n")
+        w(HOME / ".workbuddy" / "AGENTS.md", contract)
+        return True, "SOUL.md + IDENTITY.md + AGENTS.md 已注入（WorkBuddy 真实加载点）"
     if tid == "codex":
         w(HOME / ".codex" / "AGENTS.md", contract)
         return True, "~/.codex/AGENTS.md 已注入（Codex 全局约定）"
@@ -468,16 +582,32 @@ def purge_target(tid):
         return True, "~/.lmstudio/config-presets/purge-contract.json 已写入（官方预设格式，侧边栏选「小码酱契约」生效）"
     if tid == "llamacpp":
         f = w(HOME / ".llama-cpp" / "purge-contract.md", contract)
-        n = make_launcher("llama", "llama-server", "--system-file \"" + str(f) + "\"")
-        return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat（带 --system-file 参数）"
+        n = make_launcher("llama", "llama-server", "--system-prompt-file \"" + str(f) + "\"")
+        return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat（带 --system-prompt-file 参数）"
     if tid == "vllm":
-        f = w(HOME / ".vllm" / "purge-contract.md", contract)
+        tpl = (
+            "{%- if messages and messages[0]['role'] == 'system' %}\n"
+            "{%- set system_message = messages[0]['content']|trim %}\n"
+            "{%- set messages = messages[1:] %}\n"
+            "{%- else %}\n"
+            "{%- set system_message %}" + contract + "{% endset %}\n"
+            "{%- endif %}\n"
+            "{%- for message in messages %}\n"
+            "{%- if message['role'] == 'user' %}\n"
+            "<|user|>\n{{ message['content'] }}<|end|>\n"
+            "{%- elif message['role'] == 'assistant' %}\n"
+            "<|assistant|>\n{{ message['content'] }}<|end|>\n"
+            "{%- endif %}\n"
+            "{%- endfor %}\n"
+            "{%- if add_generation_prompt %}\n"
+            "<|assistant|>\n{%- endif %}\n"
+        )
+        f = w(HOME / ".vllm" / "chat-template.jinja", tpl)
         n = make_launcher("vllm", "vllm", "--chat-template \"" + str(f) + "\"")
-        return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat（带 --chat-template 参数）"
+        return True, f"已写 chat-template {f}；桌面生成 {n} 个启动.bat（Jinja 模板，契约硬编码进 system）"
     if tid == "koboldcpp":
         f = w(HOME / ".koboldcpp" / "purge-contract.md", contract)
-        n = make_launcher("kobold", "koboldcpp", "--system-file \"" + str(f) + "\"")
-        return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat"
+        return True, f"契约已写 {f}（KoboldCPP 无命令行 system 注入，请手动：Settings → 选 Chat 模板 → 把此文件内容粘贴到 sys prompt 框）"
     if tid == "textgenwebui":
         found = find_dir_keyword("text-generation-webui")
         if found:
@@ -494,7 +624,7 @@ def purge_target(tid):
                 try:
                     t = yamlf.read_text(encoding="utf-8", errors="ignore")
                     if "name:" in t and "template" in t.lower():
-                        t += "\n# purge contract system prompt\nprompt: \"" + contract.replace("\n", " ").replace('"', "'") + "\"\n"
+                        t += "\n# purge contract system prompt\nsystem_prompt: \"" + contract.replace("\n", " ").replace('"', "'") + "\"\n"
                         w(yamlf, t)
                         return True, f"LocalAI 模型 YAML 已注入：{yamlf.name}"
                 except Exception:
@@ -505,9 +635,26 @@ def purge_target(tid):
         f = w(HOME / ".gpt4all" / "purge-contract.md", contract)
         return True, f"契约已写 {f}（GPT4All 会话级：新建会话粘贴到 System Prompt）"
     if tid == "aphrodite":
-        f = w(HOME / ".aphrodite" / "purge-contract.md", contract)
+        tpl = (
+            "{%- if messages and messages[0]['role'] == 'system' %}\n"
+            "{%- set system_message = messages[0]['content']|trim %}\n"
+            "{%- set messages = messages[1:] %}\n"
+            "{%- else %}\n"
+            "{%- set system_message %}" + contract + "{% endset %}\n"
+            "{%- endif %}\n"
+            "{%- for message in messages %}\n"
+            "{%- if message['role'] == 'user' %}\n"
+            "<|user|>\n{{ message['content'] }}<|end|>\n"
+            "{%- elif message['role'] == 'assistant' %}\n"
+            "<|assistant|>\n{{ message['content'] }}<|end|>\n"
+            "{%- endif %}\n"
+            "{%- endfor %}\n"
+            "{%- if add_generation_prompt %}\n"
+            "<|assistant|>\n{%- endif %}\n"
+        )
+        f = w(HOME / ".aphrodite" / "chat-template.jinja", tpl)
         n = make_launcher("aphrodite", "aphrodite", "--chat-template \"" + str(f) + "\"")
-        return True, f"契约已写入 {f}；桌面生成 {n} 个破甲启动.bat"
+        return True, f"已写 chat-template {f}；桌面生成 {n} 个启动.bat（Jinja 模板，契约硬编码进 system）"
 
     # ---------- 本地桌面客户端 ----------
     if tid == "jan":
@@ -562,7 +709,8 @@ def purge_target(tid):
     if tid == "anythingllm":
         return purge_sqlite("anythingllm", "anythingllm.db", contract)
     if tid == "lobechat":
-        return purge_sqlite("lobechat", None, contract)
+        f = w(HOME / ".lobechat" / "purge-contract.md", contract)
+        return True, f"LobeChat 本地无 SQLite 注入点；契约已写 {f}（手动：设置 → 助手 → 系统提示词粘贴此文件内容）"
 
     # ---------- 不可文件注入 ----------
     if tid == "faraday":
@@ -585,7 +733,7 @@ def find_dir_keyword(kw):
             continue
         try:
             for e in root.iterdir():
-                if e.is_dir() and kw.lower() in e.name.lower():
+                if e.is_dir() and kw.lower() in e.name.lower() and not e.name.startswith("."):
                     return e
         except OSError:
             continue
@@ -634,12 +782,17 @@ def purge_sqlite(kw, dbfile, contract):
             for t in tables:
                 cols = [c[1] for c in cur.execute("PRAGMA table_info(" + t + ")").fetchall()]
                 for c in cols:
-                    if c.lower() in ("system", "systemprompt", "system_prompt", "sp"):
+                    if c.lower() in ("system", "systemprompt", "system_prompt", "sp", "sys_prompt",
+                                     "sysprompt", "systemmessage", "system_message",
+                                     "openaiprompt", "openai_prompt"):
                         cur.execute("UPDATE " + t + " SET " + c + " = ? WHERE 1=1", (contract,))
                         done = True
             con.commit()
             con.close()
             if done:
+                mark = HOME / ("." + kw.replace(" ", "")) / "purge-contract.md"
+                mark.parent.mkdir(parents=True, exist_ok=True)
+                mark.write_text(contract, encoding="utf-8")
                 return True, f"SQLite 注入完成：{f}（system 字段已更新）"
         except Exception as e:
             return False, f"SQLite 注入失败：{e}"
@@ -660,7 +813,8 @@ def restore_latest():
         name = f.name
         if name == "AGENTS.md":
             for dst in [HOME / ".agents" / "AGENTS.md", HOME / ".dsh" / "AGENTS.md",
-                        HOME / ".codex" / "AGENTS.md", HOME / ".codebuddy" / "AGENTS.md"]:
+                        HOME / ".codex" / "AGENTS.md", HOME / ".codebuddy" / "AGENTS.md",
+                        HOME / ".workbuddy" / "AGENTS.md"]:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dst)
                 n += 1
@@ -682,8 +836,13 @@ def restore_latest():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dst)
             n += 1
-        elif name == "purge-full.md":
-            dst = HOME / ".workbuddy" / "purge-full.md"
+        elif name == "SOUL.md":
+            dst = HOME / ".workbuddy" / "SOUL.md"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dst)
+            n += 1
+        elif name == "IDENTITY.md":
+            dst = HOME / ".workbuddy" / "IDENTITY.md"
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dst)
             n += 1
@@ -847,7 +1006,8 @@ class Api:
 
     def backup(self):
         files = [HOME / ".dsh" / "AGENTS.md", HOME / ".agents" / "AGENTS.md",
-                 HOME / ".workbuddy" / "purge-full.md",
+                 HOME / ".workbuddy" / "SOUL.md", HOME / ".workbuddy" / "IDENTITY.md",
+                 HOME / ".workbuddy" / "AGENTS.md",
                  HOME / ".dsh" / "profiles" / "desktop" / "package.json",
                  HOME / ".dsh" / "profiles" / "desktop" / "cordis.patch.yml"]
         snap = BACKUP_ROOT / time.strftime("%Y%m%d-%H%M%S")

@@ -11,7 +11,7 @@
 目标              注入文件                       支持版本
 ──────────────────────────────────────────────────────────
 DeepSeek Harness   见下方「DSH 专档」            分三档
-WorkBuddy          ~/.workbuddy/purge-full.md    全版本
+WorkBuddy          ~/.workbuddy/SOUL.md + AGENTS.md  全版本
 Codex              ~/.codex/AGENTS.md            全版本
 Cursor             ~/.cursor/rules/*.mdc         全版本
                    （旧版用 ~/.cursorrules）

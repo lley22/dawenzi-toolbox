@@ -1,6 +1,6 @@
 ════════════════════════════════════════════════════════
   大头蚊子工具箱 · 各 AI 支持破甲的版本
-  版本 v5.0.6 ｜ 2026-12-13
+  版本 v5.2.0 ｜ 2026-12-13
 ════════════════════════════════════════════════════════
 
 说明：
@@ -19,9 +19,9 @@ ZCode (CodeBuddy)  ~/.codebuddy/AGENTS.md        全版本
 Claude Code        ~/.claude/CLAUDE.md           全版本
 Ollama             ~/.ollama/Modelfile           全版本
 LM Studio          ~/.lmstudio/config-presets/*.json  全版本
-llama.cpp          --system-file 参数            全版本
+llama.cpp          --system-prompt-file 参数     全版本
 vLLM               --chat-template 参数          全版本
-KoboldCPP          --system-file 参数            全版本
+KoboldCPP          .kcpps 配置注入               全版本
 TextGen WebUI      instruction-templates/*.yaml  全版本
 LocalAI            模型 YAML                     全版本
 GPT4All            ~/.gpt4all/*.md               局部（会话级）

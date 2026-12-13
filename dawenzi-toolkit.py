@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "小码酱", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.0.7"
+VERSION = "v5.0.8"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 小码酱 · 破甲契约
@@ -277,7 +277,7 @@ def detect_version(tid):
 
 
 def _parse_ver(v):
-    m = re.match(r'^(\d+)\.(\d+)\.(\d+)(?:[-.]([0-9A-Za-z.-]+))?', (v or "").strip())
+    m = re.match(r'^[vV]?(\d+)\.(\d+)\.(\d+)(?:[-.]([0-9A-Za-z.-]+))?', (v or "").strip())
     if not m:
         return None
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4) or "")
@@ -990,7 +990,8 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
         var tmap={full:{s:'✓全量',c:'st-ok'},prompt:{s:'⚠仅提示词',c:'st-warn'},unknown:{s:'?未验证',c:'st-na'},ok:{s:'全版本',c:'st-na'},na:{s:'✗不支持',c:'st-no'}};
         var tm=tmap[st.supported]||{s:'?',c:'st-na'};
         var ver=st.version||'?';
-        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+tm.c+'">'+(st.installed?ver+' '+tm.s:'—')+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span><span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span></div>';
+        var vcell=st.installed?((st.supported==='ok'||st.supported==='na')?tm.s:(ver+' '+tm.s)):'—';
+        h+='<div class="trow"><span class="st">'+t.name+'</span><span>'+t.how+'</span><span class="'+tm.c+'">'+vcell+'</span><span class="'+(st.installed?'st-ok':'st-no')+'">'+(st.installed?'✓':'✗')+'</span><span class="'+(st.purged?'st-ok':'st-na')+'">'+(st.purged?'✓':'—')+'</span></div>';
       });
       tbl.innerHTML=h;
       var cc=document.getElementById('pg-check').querySelector('.cnt');

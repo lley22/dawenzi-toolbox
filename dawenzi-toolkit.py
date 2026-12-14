@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.8"
+VERSION = "v5.4.9"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -2028,18 +2028,18 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     addLog('一键破甲启动，执行前自动备份…','info');
     startTask('purge',sel,function(r){applyStates(r);});
   }
-  function doUnlock(){call('unlock',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
-  function doTele(on){call('telemetry',!!on,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
+  function doUnlock(){call('unlock',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});}
+  function doTele(on){call('telemetry',!!on,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});}
   function doEndpoint(){
     var inp=document.getElementById('endpointInput');
     var url=inp?inp.value.trim():'';
-    if(!url){addLog('请先输入端点 URL','err');return;}
-    call('endpoint',url,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});
+    if(!url){window.__progDone('请先输入端点 URL');return;}
+    call('endpoint',url,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});
   }
-  function doEndpointClear(){call('endpoint','',function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
-  function doBackup(){call('backup',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
-  function doRestore(){addLog('回滚到最近一次备份…','info');call('restore',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');doDetect();});}
-  function doExport(){call('export_report',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
+  function doEndpointClear(){call('endpoint','',function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});}
+  function doBackup(){call('backup',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});}
+  function doRestore(){window.__prog(0.4,'回滚到最近一次备份…');call('restore',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');doDetect();});}
+  function doExport(){call('export_report',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');window.__progDone(r.msg||'完成');});}
   window.updateCnt=function(){
     var grid=document.getElementById('tgtGrid');
     if(!grid)return;

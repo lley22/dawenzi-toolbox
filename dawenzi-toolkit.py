@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.6"
+VERSION = "v5.4.7"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -1933,7 +1933,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     if(!tracks){
       /* 待检测：灰格占位 */
       var ph='';
-      for(var i=1;i<=7;i++){
+      for(var i=1;i<=6;i++){
         ph+='<div class="track off"><div class="tl"><span class="rn">R'+i+'</span><span class="mk">—</span></div><div class="tn">等待检测</div><div class="bar"><div class="fill" style="width:0%"></div></div><div class="tc">—/—</div></div>';
       }
       row.innerHTML=ph;

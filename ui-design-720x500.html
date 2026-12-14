@@ -72,20 +72,15 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 .target .tierdot{position:absolute;top:7px;right:22px;width:8px;height:8px;border-radius:50%}
 .actionbar{display:flex;align-items:center;gap:8px;flex-shrink:0;border-top:1px solid var(--border);padding-top:9px}
 .hint{font-size:10.5px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 运行日志面板 */
-.logpanel{flex-shrink:0;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
-.logpanel .lhead{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;user-select:none}
-.logpanel .lhead .t{font-size:11px;font-weight:600;color:var(--text)}
-.logpanel .lhead .arrow{font-size:10px;color:var(--muted);transition:.2s}
-.logpanel.open .lhead .arrow{transform:rotate(180deg)}
-.logpanel .lhead .last{font-size:10px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.logpanel .lhead .clear{font-size:10px;color:var(--muted);cursor:pointer;padding:1px 6px;border:1px solid var(--border);border-radius:5px}
-.logpanel .lhead .clear:hover{color:var(--accent);border-color:var(--accent)}
-.logpanel .lbody{display:none;background:#0a0d12;border-top:1px solid var(--border);padding:6px 12px;max-height:96px;overflow-y:auto;font-family:Consolas,monospace;font-size:10.5px;line-height:1.7}
-.logpanel.open .lbody{display:block}
-.logpanel .lbody .ln{white-space:nowrap}
-.logpanel .lbody .ts{color:var(--muted)}
-.logpanel .lbody .ok{color:var(--green)} .logpanel .lbody .info{color:var(--accent)} .logpanel .lbody .act{color:var(--text)}
+/* 全局状态行（标题栏下方常驻：任务状态 + 进度条 + 打开日志） */
+.statusbar{height:24px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;padding:0 12px;flex-shrink:0}
+.statusbar .st-text{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+.statusbar .st-bar{flex:1;height:5px;border-radius:3px;background:var(--card2);border:1px solid var(--border);overflow:hidden}
+.statusbar .st-fill{height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,#1f6feb,#58a6ff);transition:width .25s ease}
+.statusbar.done .st-fill{background:var(--green)}
+.statusbar .st-pct{font-size:10px;color:var(--accent);width:38px;text-align:right;font-family:Consolas,monospace;flex-shrink:0}
+.statusbar .st-logbtn{font-size:10px;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:5px;padding:2px 8px;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap}
+.statusbar .st-logbtn:hover{color:var(--accent);border-color:var(--accent)}
 .table{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:1;min-height:0}
 .trow{display:grid;grid-template-columns:1.1fr 1.5fr 108px 56px 56px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;align-items:center}
 .trow.hd{background:var(--card2);color:var(--muted);font-size:10px;border-bottom:1px solid var(--border)}
@@ -165,6 +160,12 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
       <button class="wc close" id="wcClose" title="关闭">✕</button>
     </div>
   </div>
+  <div class="statusbar" id="statusBar">
+    <span class="st-text" id="progText">就绪 · 日志已写入本地「运行日志.txt」</span>
+    <div class="st-bar"><div class="st-fill" id="progFill"></div></div>
+    <span class="st-pct" id="progPct"></span>
+    <button class="st-logbtn" id="btnOpenLog" title="打开本地运行日志文件">打开日志</button>
+  </div>
   <div class="body">
     <div class="nav">
       <div class="logo"><div class="ic"><img src="logo_nested_square.png" alt="logo"></div><div class="word"><span class="w1">大头蚊子</span><span class="w2">工具箱</span></div></div>
@@ -210,23 +211,6 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
           <div class="target off" data-t="vLLM"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(88,166,255,.15);color:#58a6ff">VL</span><span class="name">vLLM</span><span class="tag-off">未安装</span></div><div class="how">Chat Template 注入</div></div>
           <div class="target off" data-t="Jan"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(63,185,80,.15);color:#3fb950">JA</span><span class="name">Jan</span><span class="tag-off">未安装</span></div><div class="how">系统提示注入</div></div>
           <div class="target off" data-t="Chatbox"><span class="ck"></span><div class="top"><span class="ic" style="background:rgba(248,81,73,.15);color:#f85149">CB</span><span class="name">Chatbox</span><span class="tag-off">未安装</span></div><div class="how">系统提示注入</div></div>
-        </div>
-        <div class="logpanel" id="logPanel">
-          <div class="lhead" onclick="document.getElementById('logPanel').classList.toggle('open')">
-            <span class="arrow">▼</span><span class="t">运行日志</span>
-            <span class="last">18:30:02 破甲完成：2/2</span>
-            <span class="clear" onclick="event.stopPropagation();this.parentElement.parentElement.classList.remove('open')">收起</span>
-          </div>
-          <div class="lbody">
-            <div class="ln"><span class="ts">18:29:58</span> <span class="info">[信息]</span> <span class="act">一键检测启动，扫描本机 AI 客户端…</span></div>
-            <div class="ln"><span class="ts">18:30:00</span> <span class="act">[检测]</span> <span class="act">发现 DSH（DeepSeek Harness）44.7.0 → Electron</span></div>
-            <div class="ln"><span class="ts">18:30:00</span> <span class="act">[检测]</span> <span class="act">发现 WorkBuddy 5.12.3 → .NET(WPF)</span></div>
-            <div class="ln"><span class="ts">18:30:01</span> <span class="ok">[完成]</span> <span class="act">检测结束：2 个已安装 · 4 个未安装</span></div>
-            <div class="ln"><span class="ts">18:30:01</span> <span class="info">[信息]</span> <span class="act">破甲启动，目标 2 个，执行前自动备份…</span></div>
-            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">DSH → 人格已写入（备份于 .purge-backups）</span></div>
-            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">WorkBuddy → 人格已写入（备份于 .purge-backups）</span></div>
-            <div class="ln"><span class="ts">18:30:02</span> <span class="ok">[完成]</span> <span class="act">破甲结束：成功 2 · 跳过 4（未安装）</span></div>
-          </div>
         </div>
         <div class="actionbar">
           <button class="btn sec" onclick="alert('正式版：一键扫描本机全部 AI 并更新目标状态')">◎ 一键检测</button>

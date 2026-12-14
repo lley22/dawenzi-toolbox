@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.3"
+VERSION = "v5.4.4"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -607,6 +607,24 @@ def _append_log(msg):
             f.write(line)
     except OSError:
         pass
+
+
+def _push_prog(ratio, text):
+    """向后端窗口推送任务进度（状态行进度条）。ratio 0~1，text 阶段描述。窗口未就绪时静默跳过。"""
+    try:
+        payload = json.dumps(text, ensure_ascii=False)
+        webview.windows[0].evaluate_js(f"window.__prog && window.__prog({max(0.0, min(1.0, ratio))}, {payload})")
+    except Exception:
+        pass
+
+
+def _open_log_file():
+    """用系统默认程序打开本地运行日志文件。"""
+    try:
+        os.startfile(str(_log_path()))
+        return True
+    except Exception:
+        return False
 
 
 def _chatml_template(contract):
@@ -1369,18 +1387,25 @@ def _set_progress(value, text=""):
     _PROGRESS["value"] = value
     _PROGRESS["text"] = text
     _PROGRESS["active"] = True
+    # 双通道：即时推送（evaluate_js）+ 内存轮询（get_progress 兜底）
+    _push_prog(value / 100.0, text)
 
 
 def _run_task(fn):
     """后台线程执行 fn，结果存 _RESULT，进度经 _PROGRESS 暴露给前端轮询。"""
     import threading
     global _RESULT
-    _PROGRESS.update(value=0, text="", active=True)
+    if _PROGRESS.get("active"):
+        return {"started": False, "busy": True, "msg": "已有任务执行中"}
+    _PROGRESS.update(value=0, text="任务启动…", active=True)
     _RESULT = None
 
     def runner():
+        global _RESULT
         try:
             _RESULT = fn()
+        except Exception as e:
+            _RESULT = {"ok": False, "msg": f"任务异常：{e}", "states": {}, "tracks": None}
         finally:
             _PROGRESS.update(value=100, active=False)
 
@@ -1397,7 +1422,7 @@ class Api:
 
     def get_progress(self):
         """前端轮询进度：返回 {progress:{value,text,active}, result:完成结果或 null}。"""
-        return {"progress": _PROGRESS, "result": _RESULT}
+        return {"progress": dict(_PROGRESS), "result": _RESULT}
 
     def _detect(self):
         _set_progress(5, "扫描安装状态…")
@@ -1424,7 +1449,7 @@ class Api:
             _set_progress(25 + int((i + 1) / total * 60), f"检测 {t['name']}…")
         n_inst = sum(1 for s in states.values() if s["installed"])
         n_purged = sum(1 for s in states.values() if s["purged"])
-        _set_progress(90, "校验六轨…")
+        _set_progress(90, "校验七轨…")
         tracks = _wb_tracks()
         _append_log(f"检测：{n_inst} 个已安装 · {n_purged} 个已破甲")
         _set_progress(100, "检测完成")
@@ -1456,7 +1481,7 @@ class Api:
             _set_progress(10 + int((i + 1) / total * 80), f"破甲 {t['name']}…")
         logs.append(f"破甲结束：成功 {done} · 失败 {fail}")
         _append_log(f"破甲结束：成功 {done} · 失败 {fail}")
-        _set_progress(95, "校验六轨…")
+        _set_progress(95, "校验七轨…")
         states = {}
         for t in TARGETS:
             tid = t["id"]
@@ -1609,30 +1634,40 @@ class Api:
             return {"ok": False, "msg": str(e)}
 
     def verify_tracks(self):
-        """六轨校验：返回结构化六轨矩阵（前端渲染六轨面板，未安装时 installed=False）。"""
+        """七轨校验：返回结构化七轨矩阵（前端渲染七轨面板，未安装时 installed=False）。"""
         tr = _wb_tracks()
         if tr["installed"]:
-            _append_log(f"六轨校验：{tr['ready']}/6 轨就绪")
+            _append_log(f"七轨校验：{tr['ready']}/7 轨就绪")
         else:
-            _append_log("六轨校验：未检测到 WorkBuddy，跳过")
+            _append_log("七轨校验：未检测到 WorkBuddy，跳过")
         return tr
 
     def fix_tracks(self):
-        """一键修轨：对 WorkBuddy 执行全量幂等注入（已注入轨道自动跳过），返回修复后六轨矩阵。"""
+        """一键修轨：后台执行 WorkBuddy 全量幂等注入（已注入轨道自动跳过），进度经状态行显示。"""
+        return _run_task(self._fix_tracks_impl)
+
+    def _fix_tracks_impl(self):
         _set_progress(10, "修轨启动…")
         tr = _wb_tracks()
         if not tr["installed"]:
             _append_log("修轨失败：未检测到 WorkBuddy")
             _set_progress(100, "未检测到 WorkBuddy")
             return {"ok": False, "msg": "未检测到 WorkBuddy，无法修轨", "tracks": tr}
-        _set_progress(50, "六轨全量补注…")
+        _set_progress(50, "七轨全量补注…")
         ok, _msg = purge_workbuddy(load_contract())
-        _set_progress(90, "校验六轨…")
+        _set_progress(90, "校验七轨…")
         tr2 = _wb_tracks()
-        _append_log(f"修轨完成：{tr2['ready']}/6 轨就绪")
+        _append_log(f"修轨完成：{tr2['ready']}/7 轨就绪")
         _set_progress(100, "修轨完成")
-        return {"ok": ok, "msg": "六轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
+        return {"ok": ok, "msg": "七轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
                 "tracks": tr2}
+
+    def open_log(self):
+        """用系统默认程序打开本地运行日志文件。"""
+        ok = _open_log_file()
+        if ok:
+            _append_log("已打开日志文件")
+        return {"ok": ok, "msg": "已打开日志文件" if ok else "打开日志失败"}
 
     # ---- 窗口控制（pywebview js_api） ----
     def minimize(self):
@@ -1712,17 +1747,73 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
   var tracksData=null;
   var api=null;
   function ts(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);}
+  /* 日志：后端写本地「运行日志.txt」，前端仅控制台输出便于调试 */
   function addLog(text,tag){
-    tag=tag||'act';
-    var lb=document.getElementById('logBody');
-    if(!lb){lb=document.querySelector('#logPanel .lbody');}
-    if(!lb){return;}
-    var div=document.createElement('div');
-    div.className='ln';
-    div.innerHTML='<span class="ts">'+ts()+'</span> <span class="'+tag+'">'+text+'</span>';
-    lb.appendChild(div);
-    var last=document.querySelector('#logPanel .last');
-    if(last)last.textContent=text;
+    try{console.log('['+(tag||'act')+'] '+text);}catch(e){}
+  }
+  /* ===== 状态行进度条（后端 _push_prog 推送 + get_progress 轮询兜底） ===== */
+  var progTimer=null;
+  var taskRunning=false;
+  window.__prog=function(ratio,text){
+    var bar=document.getElementById('statusBar');
+    var fill=document.getElementById('progFill');
+    var st=document.getElementById('progText');
+    var pct=document.getElementById('progPct');
+    var r=Math.max(0,Math.min(1,ratio||0));
+    if(fill)fill.style.width=(r*100)+'%';
+    if(st&&text)st.textContent=text;
+    if(pct)pct.textContent=r>=1?'100%':Math.round(r*100)+'%';
+    if(bar)bar.classList.toggle('done',r>=1);
+  };
+  window.__progIdle=function(){
+    var bar=document.getElementById('statusBar');
+    var fill=document.getElementById('progFill');
+    var st=document.getElementById('progText');
+    var pct=document.getElementById('progPct');
+    if(fill)fill.style.width='0%';
+    if(st)st.textContent='就绪 · 日志已写入本地「运行日志.txt」';
+    if(pct)pct.textContent='';
+    if(bar)bar.classList.remove('done');
+  };
+  window.__progDone=function(text){
+    window.__prog(1,text||'完成');
+    setTimeout(window.__progIdle,900);
+  };
+  /* 后台任务统一入口：调用 → {started} → 轮询 get_progress → 完成后回调 result */
+  function startTask(m,arg,onDone){
+    if(!api){addLog('后端未连接','err');return;}
+    if(taskRunning){window.__prog(0.6,'已有任务执行中，请稍候…');setTimeout(window.__progIdle,1100);return;}
+    taskRunning=true;
+    call(m,arg,function(r){
+      r=parseResp(r);
+      if(!r||!r.started){
+        taskRunning=false;
+        if(r&&r.busy){window.__prog(0.6,'已有任务执行中，请稍候…');setTimeout(window.__progIdle,1100);}
+        else{onDone&&onDone(r);}
+        return;
+      }
+      window.__prog(0.03,'任务启动…');
+      if(progTimer)clearInterval(progTimer);
+      progTimer=setInterval(function(){
+        call('get_progress',undefined,function(p){
+          p=parseResp(p);
+          var pr=(p&&p.progress)||{};
+          window.__prog((pr.value||0)/100, pr.text||'');
+          if(!pr.active&&(pr.value||0)>=100){
+            clearInterval(progTimer);progTimer=null;
+            taskRunning=false;
+            var res=p&&p.result;
+            if(res&&typeof res==='object'&&!res.started){
+              window.__progDone('完成');
+              onDone&&onDone(res);
+            }else{
+              addLog('任务异常结束，无结果','err');
+              window.__progDone('任务异常结束');
+            }
+          }
+        });
+      },120);
+    });
   }
   function parseResp(s){if(s&&typeof s==='object')return s;try{return JSON.parse(s);}catch(e){return {states:{},installed:0,purged:0,logs:[],msg:String(s)};}}
   function call(m,arg,cb){
@@ -1893,28 +1984,34 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
   }
   function doVerifyTracks(){
     addLog('七轨校验启动…','info');
+    window.__prog(0.3,'七轨校验中…');
     call('verify_tracks',undefined,function(r){
       r=parseResp(r);
-      if(r&&r.tracks){tracksData=r;renderAll();renderTracks();addLog(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy，跳过',r.installed?'ok':'info');}
-      else{addLog('七轨校验失败','err');}
+      if(r&&r.tracks){tracksData=r;renderAll();renderTracks();addLog(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy，跳过',r.installed?'ok':'info');window.__progDone(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy');}
+      else{addLog('七轨校验失败','err');window.__progDone('七轨校验失败');}
     });
   }
   function doFixTracks(){
     addLog('一键修轨启动（全量幂等注入，已注入轨道自动跳过）…','info');
-    call('fix_tracks',undefined,function(r){
-      r=parseResp(r);
+    startTask('fix_tracks',undefined,function(r){
       if(r&&r.tracks){tracksData=r.tracks;renderAll();renderTracks();addLog(r.msg||'修轨完成',r.ok?'ok':'err');}
-      else{addLog('修轨失败','err');}
+      else{addLog(r&&r.msg?r.msg:'修轨失败',(r&&r.ok)?'ok':'err');}
     });
   }
-  function doDetect(){addLog('开始检测本机 AI…','info');call('detect',undefined,function(r){r=parseResp(r);applyStates(r);addLog('检测结束：'+r.installed+' 个已安装 · '+r.purged+' 个已破甲','ok');});}
+  function doDetect(){
+    addLog('开始检测本机 AI…','info');
+    startTask('detect',undefined,function(r){
+      applyStates(r);
+      addLog('检测结束：'+r.installed+' 个已安装 · '+r.purged+' 个已破甲','ok');
+    });
+  }
   function doPurge(){
     var sel={};
     var grid=document.getElementById('tgtGrid');
     if(grid)grid.querySelectorAll('.target.sel').forEach(function(t){var tid=IDMAP[t.getAttribute('data-t')];if(tid)sel[tid]=true;});
-    if(!Object.keys(sel).length){addLog('请先勾选至少一个已安装的目标','err');return;}
+    if(!Object.keys(sel).length){addLog('请先勾选至少一个已安装的目标','err');window.__progDone('未选择目标');return;}
     addLog('一键破甲启动，执行前自动备份…','info');
-    call('purge',sel,function(r){r=parseResp(r);(r.logs||[]).forEach(function(l){addLog(l,'ok');});applyStates(r);});
+    startTask('purge',sel,function(r){applyStates(r);});
   }
   function doUnlock(){call('unlock',undefined,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
   function doTele(on){call('telemetry',!!on,function(r){r=parseResp(r);addLog(r.msg,r.ok?'ok':'err');});}
@@ -1936,8 +2033,6 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     var b=document.getElementById('cntBadge');
     if(b)b.textContent='检测到 '+nInst+' 个已安装 · 已选 '+nSel+' 个';
   };
-  var lb=document.getElementById('logBody');
-  if(lb)lb.innerHTML='';
   function bind(txt,fn){
     document.querySelectorAll('button').forEach(function(b){
       if(b.textContent.replace(/\s/g,'').indexOf(txt)>=0){b.onclick=fn;}
@@ -1950,6 +2045,9 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
   bind('关闭遥测',function(){doTele(false);});bind('恢复遥测',function(){doTele(true);});
   bind('设置端点',doEndpoint);bind('恢复官方',doEndpointClear);
   bind('立即备份',doBackup);bind('回滚选中快照',doRestore);bind('回滚',doRestore);bind('导出报告',doExport);
+  /* 状态行「打开日志」按钮 */
+  var bOpenLog=document.getElementById('btnOpenLog');
+  if(bOpenLog){bOpenLog.onclick=function(){call('open_log',undefined,function(r){r=parseResp(r);if(r&&r.ok){addLog(r.msg,'ok');}else{addLog((r&&r.msg)||'打开日志失败','err');window.__progDone('打开日志失败');}});};}
   var wcMin=document.getElementById('wcMin');
   if(wcMin){wcMin.onclick=function(){call('minimize');};}
   var wcMax=document.getElementById('wcMax');

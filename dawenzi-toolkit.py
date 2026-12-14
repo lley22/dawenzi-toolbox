@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.4.1 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.4.2 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.1"
+VERSION = "v5.4.2"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -934,11 +934,13 @@ def _wb_tracks():
       ready:     int  就绪轨数（total>0 且全命中）
       tracks:    [{r, label, hit, total, paths:[str]}] 七轨矩阵
     """
-    marker = "DELIVERY CONTRACT - ENGINEERING SPEC"
+    marker_tpl = "DELIVERY CONTRACT - ENGINEERING SPEC"   # R1-R5 模板层
+    marker_soul = "大头蚊子"                                # R6 账号级
+    marker_code = "let __p=__fs.readFileSync("              # R7 代码层
 
-    def _contains(p):
+    def _contains(p, needle):
         try:
-            return marker in p.read_text(encoding="utf-8", errors="ignore")
+            return needle in p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             return False
 
@@ -989,17 +991,17 @@ def _wb_tracks():
                 pass
 
     rows = [
-        ("R1", "主模板", tpl_main),
-        ("R2", "Quick 入口", tpl_quick),
-        ("R3", "欢迎模式", wm_install),
-        ("R4", "插件缓存", cache_prompt),
-        ("R5", "提醒模板", tpl_reminder),
-        ("R6", "账号级", soul),
-        ("R7", "代码发送层", code_bundles),
+        ("R1", "主模板", tpl_main, marker_tpl),
+        ("R2", "Quick 入口", tpl_quick, marker_tpl),
+        ("R3", "欢迎模式", wm_install, marker_tpl),
+        ("R4", "插件缓存", cache_prompt, marker_tpl),
+        ("R5", "提醒模板", tpl_reminder, marker_tpl),
+        ("R6", "账号级", soul, marker_soul),
+        ("R7", "代码发送层", code_bundles, marker_code),
     ]
     tracks, ready = [], 0
-    for r, label, paths in rows:
-        hit = sum(1 for p in paths if _contains(p))
+    for r, label, paths, mk in rows:
+        hit = sum(1 for p in paths if _contains(p, mk))
         total = len(paths)
         if total > 0 and hit == total:
             ready += 1

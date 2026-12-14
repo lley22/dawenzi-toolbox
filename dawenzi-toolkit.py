@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.4"
+VERSION = "v5.4.5"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -518,7 +518,10 @@ def _dsd_tier(version):
     if not p:
         return "unknown"
     maj, mn, pt, pre = p
-    if (maj, mn, pt) >= (0, 3, 0):      # 0.3.0 及以上
+    if (maj, mn, pt) >= (0, 3, 0):
+        # 0.3.0-rc.1 现已支持 74 补丁满血破甲
+        if pre == "rc.1":
+            return "full"
         return "prompt"
     if (maj, mn, pt) < (0, 2, 1):       # < 0.2.1
         return "prompt"

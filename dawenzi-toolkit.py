@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.7"
+VERSION = "v5.4.8"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -1828,6 +1828,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     else{cb&&cb(p);}
   }
   function renderAll(){
+    function stRank(st){return st&&st.purged?2:(st&&st.installed?1:0);}
     var grid=document.getElementById('tgtGrid');
     var nInst=0,nSel=0,nP=0;
     if(grid){
@@ -1861,13 +1862,21 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
           how.textContent=base+extra;
         }
       });
+      Array.from(grid.querySelectorAll('.target')).sort(function(a,b){
+        var sa=states[IDMAP[a.getAttribute('data-t')]]||{};
+        var sb=states[IDMAP[b.getAttribute('data-t')]]||{};
+        return stRank(sb)-stRank(sa);
+      }).forEach(function(c){grid.appendChild(c);});
     }
     var badge=document.getElementById('cntBadge');
     if(badge)badge.textContent='检测到 '+nInst+' 个已安装 · 已选 '+nSel+' 个';
     var tbl=document.getElementById('pg-check').querySelector('.table');
     if(tbl){
       var h='<div class="trow hd"><span>目标</span><span>注入方式</span><span>版本</span><span>已安装</span><span>已破甲</span></div>';
-      Object.keys(IDMAP).forEach(function(dt){
+      Object.keys(IDMAP).sort(function(a,b){
+        var sa=states[IDMAP[a]]||{}, sb=states[IDMAP[b]]||{};
+        return stRank(sb)-stRank(sa);
+      }).forEach(function(dt){
         var tid=IDMAP[dt];
         var st=states[tid]||{installed:false,purged:false};
         var t=TARGETS_BY_ID[tid];
@@ -1898,7 +1907,10 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     var pl=document.getElementById('purgeList');
     if(pl){
       var h2='';
-      Object.keys(IDMAP).forEach(function(dt){
+      Object.keys(IDMAP).sort(function(a,b){
+        var sa=states[IDMAP[a]]||{}, sb=states[IDMAP[b]]||{};
+        return stRank(sb)-stRank(sa);
+      }).forEach(function(dt){
         var tid=IDMAP[dt];
         var st=states[tid]||{installed:false,purged:false};
         var t=TARGETS_BY_ID[tid];

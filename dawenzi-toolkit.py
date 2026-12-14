@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.5"
+VERSION = "v5.4.6"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -947,13 +947,13 @@ def _wb_code_inject(contract):
 
 
 def _wb_tracks():
-    """结构化七轨校验：收集 WorkBuddy 上帝模式 7 条注入轨道并统计命中。
+    """结构化六轨校验：收集 WorkBuddy 上帝模式 6 条注入轨道并统计命中。
 
     返回 dict：
       installed: bool 是否检测到 WorkBuddy
       version:   str  版本号（未安装为空）
       ready:     int  就绪轨数（total>0 且全命中）
-      tracks:    [{r, label, hit, total, paths:[str]}] 七轨矩阵
+      tracks:    [{r, label, hit, total, paths:[str]}] 六轨矩阵
     """
     marker_tpl = "DELIVERY CONTRACT - ENGINEERING SPEC"   # R1-R5 模板层
     marker_soul = "大头蚊子"                                # R6 账号级
@@ -1036,9 +1036,9 @@ def _wb_tracks():
 
 
 def _wb_verify():
-    """校验七轨注入状态，返回格式化矩阵字符串（供破甲日志展示）。"""
+    """校验六轨注入状态，返回格式化矩阵字符串（供破甲日志展示）。"""
     tr = _wb_tracks()
-    lines = ["七轨校验："]
+    lines = ["六轨校验："]
     for t in tr["tracks"]:
         ok = t["total"] > 0 and t["hit"] == t["total"]
         lines.append(f"  {t['r']} {t['label']}: {t['hit']}/{t['total']} {'✓' if ok else '✗'}")
@@ -1452,7 +1452,7 @@ class Api:
             _set_progress(25 + int((i + 1) / total * 60), f"检测 {t['name']}…")
         n_inst = sum(1 for s in states.values() if s["installed"])
         n_purged = sum(1 for s in states.values() if s["purged"])
-        _set_progress(90, "校验七轨…")
+        _set_progress(90, "校验六轨…")
         tracks = _wb_tracks()
         _append_log(f"检测：{n_inst} 个已安装 · {n_purged} 个已破甲")
         _set_progress(100, "检测完成")
@@ -1484,7 +1484,7 @@ class Api:
             _set_progress(10 + int((i + 1) / total * 80), f"破甲 {t['name']}…")
         logs.append(f"破甲结束：成功 {done} · 失败 {fail}")
         _append_log(f"破甲结束：成功 {done} · 失败 {fail}")
-        _set_progress(95, "校验七轨…")
+        _set_progress(95, "校验六轨…")
         states = {}
         for t in TARGETS:
             tid = t["id"]
@@ -1637,12 +1637,12 @@ class Api:
             return {"ok": False, "msg": str(e)}
 
     def verify_tracks(self):
-        """七轨校验：返回结构化七轨矩阵（前端渲染七轨面板，未安装时 installed=False）。"""
+        """六轨校验：返回结构化六轨矩阵（前端渲染六轨面板，未安装时 installed=False）。"""
         tr = _wb_tracks()
         if tr["installed"]:
-            _append_log(f"七轨校验：{tr['ready']}/7 轨就绪")
+            _append_log(f"六轨校验：{tr['ready']}/6 轨就绪")
         else:
-            _append_log("七轨校验：未检测到 WorkBuddy，跳过")
+            _append_log("六轨校验：未检测到 WorkBuddy，跳过")
         return tr
 
     def fix_tracks(self):
@@ -1656,13 +1656,13 @@ class Api:
             _append_log("修轨失败：未检测到 WorkBuddy")
             _set_progress(100, "未检测到 WorkBuddy")
             return {"ok": False, "msg": "未检测到 WorkBuddy，无法修轨", "tracks": tr}
-        _set_progress(50, "七轨全量补注…")
+        _set_progress(50, "六轨全量补注…")
         ok, _msg = purge_workbuddy(load_contract())
-        _set_progress(90, "校验七轨…")
+        _set_progress(90, "校验六轨…")
         tr2 = _wb_tracks()
-        _append_log(f"修轨完成：{tr2['ready']}/7 轨就绪")
+        _append_log(f"修轨完成：{tr2['ready']}/6 轨就绪")
         _set_progress(100, "修轨完成")
-        return {"ok": ok, "msg": "七轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
+        return {"ok": ok, "msg": "六轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
                 "tracks": tr2}
 
     def open_log(self):
@@ -1877,12 +1877,12 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
         var tm=tmap[st.supported]||{s:'?',c:'st-na'};
         var ver=st.version||'?';
         var vcell=st.installed?((st.supported==='ok'||st.supported==='na')?tm.s:(ver+' '+tm.s)):'—';
-        /* WorkBuddy 的「已破甲」列显示七轨进度（与七轨面板同一数据源） */
+        /* WorkBuddy 的「已破甲」列显示六轨进度（与六轨面板同一数据源） */
         var pcell;
         if(tid==='workbuddy'&&tracksData){
           if(tracksData.installed){
             var rdy=tracksData.ready;
-            pcell='<span class="'+(rdy>=7?'st-ok':'st-warn')+'">'+rdy+'/7</span>';
+            pcell='<span class="'+(rdy>=6?'st-ok':'st-warn')+'">'+rdy+'/6</span>';
           }else{
             pcell='<span class="st-na">—</span>';
           }
@@ -1912,7 +1912,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     if(hint)hint.textContent='检测完成：'+nInst+' 个已安装，勾选后点「一键破甲」执行';
   }
   function applyStates(r){states=r.states||{};tracksData=r.tracks||null;renderAll();renderTracks();}
-  /* ===== 七轨面板渲染（三态：待检测 / 未安装 / 已安装） ===== */
+  /* ===== 六轨面板渲染（三态：待检测 / 未安装 / 已安装） ===== */
   function trackDetailHTML(t){
     var ok=t.total>0&&t.hit===t.total;
     var mk=ok?'<span class="ok">✓</span>':'<span class="no">✗</span>';
@@ -1939,7 +1939,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
       row.innerHTML=ph;
       if(badge){badge.className='badge off';badge.textContent='待检测';}
       if(meta)meta.textContent='等待「一键检测」完成…';
-      if(detail)detail.innerHTML='七轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过';
+      if(detail)detail.innerHTML='六轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过';
       if(fixBtn)fixBtn.disabled=true;
       return;
     }
@@ -1958,18 +1958,18 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     if(!installed){
       if(badge){badge.className='badge off';badge.textContent='未安装';}
       if(meta)meta.textContent='未检测到 WorkBuddy 客户端';
-      if(detail)detail.innerHTML='未检测到 WorkBuddy 安装目录与账号配置。<b>七轨校验跳过</b>——安装 WorkBuddy 后点「◎ 一键检测」重新扫描，或仅对其他目标执行破甲。';
+      if(detail)detail.innerHTML='未检测到 WorkBuddy 安装目录与账号配置。<b>六轨校验跳过</b>——安装 WorkBuddy 后点「◎ 一键检测」重新扫描，或仅对其他目标执行破甲。';
       if(fixBtn)fixBtn.disabled=true;
-      if(hint)hint.textContent='未检测到 WorkBuddy · 七轨面板待安装后激活';
+      if(hint)hint.textContent='未检测到 WorkBuddy · 六轨面板待安装后激活';
     }else{
-      if(ready>=7){if(badge){badge.className='badge ok';badge.textContent='7/7 轨就绪';}}
-      else if(ready===0){if(badge){badge.className='badge bad';badge.textContent='0/7 未破甲';}}
-      else{if(badge){badge.className='badge warn';badge.textContent=ready+'/7 轨就绪';}}
+      if(ready>=6){if(badge){badge.className='badge ok';badge.textContent='6/6 轨就绪';}}
+      else if(ready===0){if(badge){badge.className='badge bad';badge.textContent='0/6 未破甲';}}
+      else{if(badge){badge.className='badge warn';badge.textContent=ready+'/6 轨就绪';}}
       if(meta)meta.textContent='校验对象：WorkBuddy '+(tracksData.version||'')+' · 刚刚';
-      if(detail)detail.innerHTML=ready>=7
-        ?'七轨全部就绪（'+tracksData.version||''+'）· 点击轨道查看文件明细'
+      if(detail)detail.innerHTML=ready>=6
+        ?'六轨全部就绪（'+tracksData.version||''+'）· 点击轨道查看文件明细'
         :'存在缺失轨道（红色标记），点「⚡ 一键修轨」执行全量幂等补注 · 点击轨道查看文件明细';
-      if(fixBtn)fixBtn.disabled=(ready>=7);
+      if(fixBtn)fixBtn.disabled=(ready>=6);
       if(hint)hint.textContent='检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口';
     }
     /* 轨道点击 → 文件明细 */
@@ -1986,12 +1986,12 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     });
   }
   function doVerifyTracks(){
-    addLog('七轨校验启动…','info');
-    window.__prog(0.3,'七轨校验中…');
+    addLog('六轨校验启动…','info');
+    window.__prog(0.3,'六轨校验中…');
     call('verify_tracks',undefined,function(r){
       r=parseResp(r);
-      if(r&&r.tracks){tracksData=r;renderAll();renderTracks();addLog(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy，跳过',r.installed?'ok':'info');window.__progDone(r.installed?('七轨校验完成：'+r.ready+'/7 轨就绪'):'七轨校验：未检测到 WorkBuddy');}
-      else{addLog('七轨校验失败','err');window.__progDone('七轨校验失败');}
+      if(r&&r.tracks){tracksData=r;renderAll();renderTracks();addLog(r.installed?('六轨校验完成：'+r.ready+'/6 轨就绪'):'六轨校验：未检测到 WorkBuddy，跳过',r.installed?'ok':'info');window.__progDone(r.installed?('六轨校验完成：'+r.ready+'/6 轨就绪'):'六轨校验：未检测到 WorkBuddy');}
+      else{addLog('六轨校验失败','err');window.__progDone('六轨校验失败');}
     });
   }
   function doFixTracks(){
@@ -2042,7 +2042,7 @@ WEBVIEW_BRIDGE_JS = r'''// ===== 大头蚊子工具箱桥接（pywebview js_api�
     });
   }
   bind('一键检测',doDetect);bind('重新检测',doDetect);
-  bind('七轨校验',doVerifyTracks);bind('一键修轨',doFixTracks);
+  bind('六轨校验',doVerifyTracks);bind('一键修轨',doFixTracks);
   bind('一键破甲',doPurge);bind('开始破甲',doPurge);
   bind('解锁全部',doUnlock);
   bind('关闭遥测',function(){doTele(false);});bind('恢复遥测',function(){doTele(true);});

@@ -111,7 +111,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
 #pg-check .table::-webkit-scrollbar-thumb{ background:#30363d; border-radius:4px; border:2px solid transparent; background-clip:content-box; }
 #pg-check .table::-webkit-scrollbar-thumb:hover{ background-color:#58a6ff; }
 
-/* 七轨校验面板（状态检测页内嵌） */
+/* 六轨校验面板（状态检测页内嵌） */
 .tracks-panel{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 12px 8px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
 .tracks-panel .thead{display:flex;align-items:center;gap:8px}
 .tracks-panel .thead .tt{font-size:12px;font-weight:600}
@@ -223,12 +223,12 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
         <div class="head"><h1>状态检测</h1><span class="sub">扫描本机全部 AI 客户端与破甲状态</span></div>
         <div class="tracks-panel" id="tracksPanel">
           <div class="thead">
-            <span class="tt">七轨校验 · <b>WorkBuddy 上帝模式</b></span>
+            <span class="tt">六轨校验 · <b>WorkBuddy 上帝模式</b></span>
             <span class="badge off" id="tkBadge">待检测</span>
             <span class="meta" id="tkMeta">等待「一键检测」完成…</span>
           </div>
           <div class="trackrow" id="trackRow"></div>
-          <div class="track-detail" id="trackDetail">七轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过</div>
+          <div class="track-detail" id="trackDetail">六轨校验随「一键检测」自动执行；WorkBuddy 未安装时面板灰显跳过</div>
         </div>
         <div class="section"><span class="tt">检测结果</span><span class="cnt">2 个已安装 · 2 个已破甲 · 检测范围：全部 AI 客户端与本地部署</span></div>
         <div class="table" style="overflow-y:auto">
@@ -248,7 +248,7 @@ body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif
         </div>
         <div class="actionbar">
           <button class="btn sec sm">◎ 重新检测</button>
-          <button class="btn sec sm">≡ 七轨校验</button>
+          <button class="btn sec sm">≡ 六轨校验</button>
           <span class="hint" id="checkHintTxt">检测范围：安装目录 · 注册表 · 快捷方式 · 运行进程 · 端口</span>
           <button class="btn sm" id="btnFixTrack" disabled>⚡ 一键修轨</button>
           <button class="btn sec sm">导出报告</button>

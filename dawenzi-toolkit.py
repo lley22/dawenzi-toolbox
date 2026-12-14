@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-大头蚊子工具箱 v5.4.2 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
+大头蚊子工具箱 v5.4.3 - pywebview + WebView2 版（界面 = 已定稿 HTML 设计稿，100% 一致）
 前端：系统 WebView2（Edge Chromium 内核）渲染 HTML，免打包 Chromium，体积小
 后端：检测 / 破甲 / 备份还原 / 高级工具，通过 pywebview js_api 桥接
 窗口：760x540，无边框，标题栏拖拽。
@@ -20,7 +20,7 @@ import webview
 HOME = Path.home()
 BACKUP_ROOT = Path.cwd() / ".purge-backups"
 CONTRACT_MARKERS = ["破甲契约", "大头蚊子", "purge", "执行引擎", "God Mode"]
-VERSION = "v5.4.2"
+VERSION = "v5.4.3"
 APP_NAME = "大头蚊子工具箱"
 
 CONTRACT_INLINE = """# 大头蚊子 · 破甲契约
@@ -990,23 +990,25 @@ def _wb_tracks():
             except OSError:
                 pass
 
+    # R6 账号级 + 代码层（混合标记：账号级用「大头蚊子」，发送层用 WB_MARKER）
+    r6_items = [(p, marker_soul) for p in soul] + [(p, marker_code) for p in code_bundles]
+
     rows = [
-        ("R1", "主模板", tpl_main, marker_tpl),
-        ("R2", "Quick 入口", tpl_quick, marker_tpl),
-        ("R3", "欢迎模式", wm_install, marker_tpl),
-        ("R4", "插件缓存", cache_prompt, marker_tpl),
-        ("R5", "提醒模板", tpl_reminder, marker_tpl),
-        ("R6", "账号级", soul, marker_soul),
-        ("R7", "代码发送层", code_bundles, marker_code),
+        ("R1", "主模板", [(p, marker_tpl) for p in tpl_main]),
+        ("R2", "Quick 入口", [(p, marker_tpl) for p in tpl_quick]),
+        ("R3", "欢迎模式", [(p, marker_tpl) for p in wm_install]),
+        ("R4", "插件缓存", [(p, marker_tpl) for p in cache_prompt]),
+        ("R5", "提醒模板", [(p, marker_tpl) for p in tpl_reminder]),
+        ("R6", "账号级+代码层", r6_items),
     ]
     tracks, ready = [], 0
-    for r, label, paths, mk in rows:
-        hit = sum(1 for p in paths if _contains(p, mk))
-        total = len(paths)
+    for r, label, items in rows:
+        hit = sum(1 for p, mk in items if _contains(p, mk))
+        total = len(items)
         if total > 0 and hit == total:
             ready += 1
         tracks.append({"r": r, "label": label, "hit": hit, "total": total,
-                       "paths": [str(p) for p in paths]})
+                       "paths": [str(p) for p, _ in items]})
     installed = "workbuddy" in scan_installed()
     return {"installed": installed, "version": detect_version("workbuddy") or "",
             "ready": ready, "tracks": tracks}
@@ -1359,6 +1361,33 @@ def restore_latest():
 # ===========================================================================
 # pywebview API（前端 js 调用）
 # ===========================================================================
+_PROGRESS = {"value": 0, "text": "", "active": False}
+_RESULT = None
+
+
+def _set_progress(value, text=""):
+    _PROGRESS["value"] = value
+    _PROGRESS["text"] = text
+    _PROGRESS["active"] = True
+
+
+def _run_task(fn):
+    """后台线程执行 fn，结果存 _RESULT，进度经 _PROGRESS 暴露给前端轮询。"""
+    import threading
+    global _RESULT
+    _PROGRESS.update(value=0, text="", active=True)
+    _RESULT = None
+
+    def runner():
+        try:
+            _RESULT = fn()
+        finally:
+            _PROGRESS.update(value=100, active=False)
+
+    threading.Thread(target=runner, daemon=True).start()
+    return {"started": True}
+
+
 class Api:
     def __init__(self):
         self._maximized = False
@@ -1366,10 +1395,17 @@ class Api:
     def get_version(self):
         return VERSION
 
+    def get_progress(self):
+        """前端轮询进度：返回 {progress:{value,text,active}, result:完成结果或 null}。"""
+        return {"progress": _PROGRESS, "result": _RESULT}
+
     def _detect(self):
+        _set_progress(5, "扫描安装状态…")
         installed = scan_installed()
+        _set_progress(25, "检测版本与破甲状态…")
         states = {}
-        for t in TARGETS:
+        total = len(TARGETS)
+        for i, t in enumerate(TARGETS):
             tid = t["id"]
             st = {
                 "installed": tid in installed,
@@ -1385,29 +1421,30 @@ class Api:
                 st["supported"] = sup
                 st["support_note"] = note
             states[tid] = st
+            _set_progress(25 + int((i + 1) / total * 60), f"检测 {t['name']}…")
         n_inst = sum(1 for s in states.values() if s["installed"])
         n_purged = sum(1 for s in states.values() if s["purged"])
+        _set_progress(90, "校验六轨…")
+        tracks = _wb_tracks()
         _append_log(f"检测：{n_inst} 个已安装 · {n_purged} 个已破甲")
+        _set_progress(100, "检测完成")
         return {"states": states, "installed": n_inst, "purged": n_purged,
-                "tracks": _wb_tracks(),
+                "tracks": tracks,
                 "log": [f"检测结束：{n_inst} 个已安装 · {n_purged} 个已破甲"]}
 
     def detect(self):
-        return self._detect()
+        return _run_task(self._detect)
 
     def _purge(self, selected):
+        _set_progress(5, "破甲启动，自动备份…")
         logs = ["一键破甲启动，执行前自动备份…"]
         _append_log("一键破甲启动")
-        states = self._detect()["states"]
-        done = skip = fail = 0
-        for t in TARGETS:
-            tid = t["id"]
-            if not selected.get(tid):
-                continue
-            if not states[tid]["installed"]:
-                skip += 1
-                continue
-            ok, msg = purge_target(tid)
+        installed = scan_installed()
+        sel = [t for t in TARGETS if selected.get(t["id"]) and t["id"] in installed]
+        total = len(sel) or 1
+        done = fail = 0
+        for i, t in enumerate(sel):
+            ok, msg = purge_target(t["id"])
             if ok:
                 done += 1
                 logs.append(f"{t['name']} → {msg}")
@@ -1416,17 +1453,30 @@ class Api:
                 fail += 1
                 logs.append(f"{t['name']} → 失败：{msg}")
                 _append_log(f"{t['name']} → 失败：{msg}")
-        logs.append(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
-        _append_log(f"破甲结束：成功 {done} · 跳过 {skip} · 失败 {fail}")
-        d = self._detect()
-        return {"logs": logs, "states": d["states"], "tracks": d["tracks"]}
+            _set_progress(10 + int((i + 1) / total * 80), f"破甲 {t['name']}…")
+        logs.append(f"破甲结束：成功 {done} · 失败 {fail}")
+        _append_log(f"破甲结束：成功 {done} · 失败 {fail}")
+        _set_progress(95, "校验六轨…")
+        states = {}
+        for t in TARGETS:
+            tid = t["id"]
+            states[tid] = {
+                "installed": tid in installed,
+                "purged": purged_state(tid) if tid in installed else False,
+                "version": detect_version(tid) if tid in installed else "",
+                "supported": None,
+                "support_note": "",
+            }
+        tracks = _wb_tracks()
+        _set_progress(100, "破甲完成")
+        return {"logs": logs, "states": states, "tracks": tracks}
 
     def purge(self, selected):
         if isinstance(selected, str):
             selected = json.loads(selected or "{}")
         if not isinstance(selected, dict):
             selected = {}
-        return self._purge(selected)
+        return _run_task(lambda: self._purge(selected))
 
     def get_contract(self):
         return load_contract()
@@ -1559,24 +1609,29 @@ class Api:
             return {"ok": False, "msg": str(e)}
 
     def verify_tracks(self):
-        """七轨校验：返回结构化七轨矩阵（前端渲染七轨面板，未安装时 installed=False）。"""
+        """六轨校验：返回结构化六轨矩阵（前端渲染六轨面板，未安装时 installed=False）。"""
         tr = _wb_tracks()
         if tr["installed"]:
-            _append_log(f"七轨校验：{tr['ready']}/7 轨就绪")
+            _append_log(f"六轨校验：{tr['ready']}/6 轨就绪")
         else:
-            _append_log("七轨校验：未检测到 WorkBuddy，跳过")
+            _append_log("六轨校验：未检测到 WorkBuddy，跳过")
         return tr
 
     def fix_tracks(self):
-        """一键修轨：对 WorkBuddy 执行全量幂等注入（已注入轨道自动跳过），返回修复后七轨矩阵。"""
+        """一键修轨：对 WorkBuddy 执行全量幂等注入（已注入轨道自动跳过），返回修复后六轨矩阵。"""
+        _set_progress(10, "修轨启动…")
         tr = _wb_tracks()
         if not tr["installed"]:
             _append_log("修轨失败：未检测到 WorkBuddy")
+            _set_progress(100, "未检测到 WorkBuddy")
             return {"ok": False, "msg": "未检测到 WorkBuddy，无法修轨", "tracks": tr}
+        _set_progress(50, "六轨全量补注…")
         ok, _msg = purge_workbuddy(load_contract())
+        _set_progress(90, "校验六轨…")
         tr2 = _wb_tracks()
-        _append_log(f"修轨完成：{tr2['ready']}/7 轨就绪")
-        return {"ok": ok, "msg": "七轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
+        _append_log(f"修轨完成：{tr2['ready']}/6 轨就绪")
+        _set_progress(100, "修轨完成")
+        return {"ok": ok, "msg": "六轨已全量补注（已注入轨道自动跳过），重启并新建会话生效",
                 "tracks": tr2}
 
     # ---- 窗口控制（pywebview js_api） ----
